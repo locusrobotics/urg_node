@@ -41,6 +41,12 @@
 #include <optional>
 #include <string>
 
+namespace uam_driver_parameters
+{
+struct Params;
+class ParamListener;
+}
+
 namespace uam
 {
 /**
@@ -50,129 +56,124 @@ struct UamROSParams
 {
 public:
   /**
-   * @brief Method for loading parameter values from ROS.
-   *
-   * Dynamic reconfiguration (changing values at runtime through
-   * `ros2 param set`) is not implemented yet; values are read once here at
-   * node startup.
-   *
-   * @param[in] node - The ROS node from which to declare/load parameters
+   * @brief Convert generated parameters to driver configuration.
    */
-  static UamROSParams loadFromROS(rclcpp::Node* node);
+  static UamROSParams fromParams(
+    const uam_driver_parameters::Params& params, const rclcpp::Logger& logger);
 
   /**
    * @brief Controls (filters) the angle of the first range measurement in radians.
    */
-  double angle_min { -2.36 };
+  double angle_min;
 
   /**
    * @brief Controls (filters) the angle of the last range measurement in radians
    */
-  double angle_max { 2.36 };
+  double angle_max;
 
   /**
    * @brief The frame id attached to the LaserScan message header
    */
-  std::string frame_id { "laser" };
+  std::string frame_id;
 
   /**
    * @brief The IP Address of the lidar server
    */
-  std::string ip_address { "localhost" };
+  std::string ip_address;
 
   /**
    * @brief The tcp client port number the client/robot/NUC is using to communicate with laser
    */
-  unsigned int ip_port { 10940 };
+  unsigned int ip_port;
 
   /**
    * @brief Flag to log safety area CRC
    */
-  bool log_safety_areas_crc { false };
+  bool log_safety_areas_crc;
 
   /**
    * @brief If the update_laser_status service is to be provided
    */
-  bool provide_laser_status_service { false };
+  bool provide_laser_status_service;
 
   /**
    * @brief User range Offset
    */
-  double range_offset {0.f};
+  double range_offset;
 
   /**
    * @brief Period between lidar reconfiguration attempts
    */
-  rclcpp::Duration reconfiguration_timeout { rclcpp::Duration::from_seconds(5.0) };
+  rclcpp::Duration reconfiguration_timeout;
 
   /**
    * @brief Update Laser Status service name
    */
-  std::string request_status_service { "update_laser_status" };
+  std::string request_status_service;
 
   /**
    * @brief If no scan sectors have been received after this many seconds, reconnect to the lidar
    */
-  rclcpp::Duration scan_timeout { rclcpp::Duration::from_seconds(5.0) };
+  rclcpp::Duration scan_timeout;
 
   /**
    * @brief The topic name where LaserScan messages will be published
    */
-  std::string scan_topic { "scan" };
+  std::string scan_topic;
 
   /**
    * @brief The topic name where LaserScan messages will be published
    */
-  std::string status_topic { "laser_status" };
+  std::string status_topic;
 
   /**
    * @brief The topic name where the area violating points will be published
    * as sensor_msgs::PointCloud2
    */
-  std::string points_in_safety_area_topic { "points_in_safety_area" };
+  std::string points_in_safety_area_topic;
 
   /**
    * @brief The service name to request the lidar to power cycle
    */
-  std::string lidar_hard_reset_service { "restart_lidars" };
+  std::string lidar_hard_reset_service;
 
   /**
     * @brief The minimum time between lidar power cycles
   */
-  rclcpp::Duration lidar_power_cycle_interval { rclcpp::Duration::from_seconds(30) };
+  rclcpp::Duration lidar_power_cycle_interval;
 
   /**
    * @brief Number of configure attempts before attempting hard reset
    */
-  int configure_attempts { 3 };
+  int configure_attempts;
 
   /**
    * @brief Drop scan data for this long after each startup/reconnect, in seconds
    */
-  double discard_startup_data_s { 0.0 };
+  double discard_startup_data_s;
 
   /**
    * @brief If points are detected within this area, these will be published
    * on the points_in_safety_area topic
    */
-  std::optional<uam::protocol::EYRAreaType> reference_safety_area {std::nullopt};
+  std::optional<uam::protocol::EYRAreaType> reference_safety_area;
 
   /**
    * @brief Additional time offset to add to the lidar timestamps to compensate for unmeasured delays
    */
-  rclcpp::Duration time_offset { rclcpp::Duration::from_seconds(0.) };
+  rclcpp::Duration time_offset;
 
   /**
    * @brief Enable or disable intensity readings
    */
-  bool use_intensity { true };
+  bool use_intensity;
 
   /**
    * @brief Enable or disable high resolution (multi-echo).
    *
    * This setting cannot be set to true if intensity is to be used
    */
-  bool use_multi_echo { false };
+  bool use_multi_echo;
 };
 }  // namespace uam
 

@@ -154,7 +154,7 @@ private:
    *
    * Dynamic reconfiguration (changing angle_min/angle_max/time_offset/range_offset/
    * discard_startup_data_s at runtime) is not implemented yet; these values are
-   * read once at startup (see UamROSParams::loadFromROS) and applied in configure().
+   * read once at startup and applied in configure().
    *
    * @param[in] reply - Reply message
    * @param[in] wall_time - wall time
@@ -402,6 +402,7 @@ private:
   /**
    * @brief UAM configuration parameters
    */
+  std::shared_ptr<uam_driver_parameters::ParamListener> param_listener_;
   UamROSParams params_;
 
   /**@}*/

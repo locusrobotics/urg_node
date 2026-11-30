@@ -1,0 +1,132 @@
+uam_driver_parameters:
+  angle_min:
+    type: double
+    default_value: -2.36
+    description: "First scan angle in radians"
+    read_only: true
+  angle_max:
+    type: double
+    default_value: 2.36
+    description: "Last scan angle in radians"
+    read_only: true
+  publish_intensity:
+    type: bool
+    default_value: true
+    description: "Publish intensity readings"
+    read_only: true
+  publish_multiecho:
+    type: bool
+    default_value: false
+    description: "Publish high-resolution multi-echo readings"
+    read_only: true
+  frame_id:
+    type: string
+    default_value: "laser"
+    description: "Frame ID of published scans"
+    read_only: true
+  ip_address:
+    type: string
+    default_value: "localhost"
+    description: "Sensor hostname or IP address"
+    read_only: true
+  ip_port:
+    type: int
+    default_value: 10940
+    description: "Sensor TCP port"
+    read_only: true
+    validation:
+      bounds<>: [1, 65535]
+  time_offset:
+    type: double
+    default_value: 0.0
+    description: "Offset added to scan timestamps in seconds"
+    read_only: true
+    validation:
+      gt_eq<>: [-9223372035.0]
+      lt_eq<>: [9223372035.0]
+  reconfiguration_timeout:
+    type: double
+    default_value: 5.0
+    description: "Interval between configuration attempts in seconds"
+    read_only: true
+    validation:
+      gt_eq<>: [0.0]
+      lt_eq<>: [9223372035.0]
+  scan_timeout:
+    type: double
+    default_value: 5.0
+    description: "Time without scan sectors before reconnecting, in seconds"
+    read_only: true
+    validation:
+      gt_eq<>: [0.0]
+      lt_eq<>: [9223372035.0]
+  lidar_power_cycle_interval:
+    type: double
+    default_value: 30.0
+    description: "Minimum interval between lidar power cycles in seconds"
+    read_only: true
+    validation:
+      gt_eq<>: [0.0]
+      lt_eq<>: [9223372035.0]
+  topic:
+    type: string
+    default_value: "scan"
+    description: "Published scan topic"
+    read_only: true
+  status_topic:
+    type: string
+    default_value: "laser_status"
+    description: "Published laser status topic"
+    read_only: true
+  points_in_safety_area_topic:
+    type: string
+    default_value: "points_in_safety_area"
+    description: "Published points in the reference safety area"
+    read_only: true
+  provide_laser_status_service:
+    type: bool
+    default_value: false
+    description: "Provide the laser status update service"
+    read_only: true
+  request_status_service:
+    type: string
+    default_value: "update_laser_status"
+    description: "Laser status update service name"
+    read_only: true
+  lidar_hard_reset_service:
+    type: string
+    default_value: "restart_lidars"
+    description: "Lidar power-cycle service name"
+    read_only: true
+  range_offset:
+    type: double
+    default_value: 0.0
+    description: "Offset added to ranges in meters"
+    read_only: true
+  log_safety_areas_crc:
+    type: bool
+    default_value: false
+    description: "Log safety area CRC values"
+    read_only: true
+  discard_startup_data_s:
+    type: double
+    default_value: 0.0
+    description: "Time to discard scan data after connecting, in seconds"
+    read_only: true
+    validation:
+      gt_eq<>: [0.0]
+      lt_eq<>: [9223372035.0]
+  reference_safety_area_type:
+    type: int
+    default_value: -1
+    description: "Reference safety area: -1 disables it, 0-3 select an area type"
+    read_only: true
+    validation:
+      bounds<>: [-1, 3]
+  configure_attempts:
+    type: int
+    default_value: 3
+    description: "Failed configuration attempts tolerated before a hard reset"
+    read_only: true
+    validation:
+      bounds<>: [0, 2147483647]
