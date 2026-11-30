@@ -32,8 +32,18 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_UAM_DRIVER_ROS_H
-#define UAM_UAM_DRIVER_ROS_H
+#ifndef UAM__UAM_DRIVER_ROS_HPP_
+#define UAM__UAM_DRIVER_ROS_HPP_
+
+#include <atomic>
+#include <limits>
+#include <map>
+#include <memory>
+#include <mutex>
+#include <optional>
+#include <string>
+#include <utility>
+#include <vector>
 
 #include <rclcpp/rclcpp.hpp>
 #include <geometry_msgs/msg/point.hpp>
@@ -46,16 +56,6 @@
 #include <visualization_msgs/msg/marker.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <atomic>
-#include <limits>
-#include <map>
-#include <memory>
-#include <mutex>
-#include <optional>
-#include <string>
-#include <utility>
-#include <vector>
 
 namespace uam
 {
@@ -218,7 +218,8 @@ private:
 
     if (reply.ranges.size() <= last_step)
     {
-      LOCUS_LOG_ERROR_STREAM(logger_, "Unexpected outcome: " << reply.ranges.size() << " and last_step is " << last_step);
+      LOCUS_LOG_ERROR_STREAM(
+        logger_, "Unexpected outcome: " << reply.ranges.size() << " and last_step is " << last_step);
       return;
     }
 
@@ -568,4 +569,4 @@ private:
 };
 }  // namespace uam
 
-#endif  // UAM_UAM_DRIVER_ROS_H
+#endif  // UAM__UAM_DRIVER_ROS_HPP_

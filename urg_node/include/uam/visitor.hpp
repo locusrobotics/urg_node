@@ -32,8 +32,8 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_VISITOR_H
-#define UAM_VISITOR_H
+#ifndef UAM__VISITOR_HPP_
+#define UAM__VISITOR_HPP_
 
 #include <array>
 #include <charconv>
@@ -223,4 +223,4 @@ private:
 #endif
 
 }  // namespace uam
-#endif  // UAM_VISITOR_H
+#endif  // UAM__VISITOR_HPP_

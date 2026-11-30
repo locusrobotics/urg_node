@@ -32,8 +32,8 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_PROTOCOL_TYPES_SCIP_PROTOCOL_TYPES_H
-#define UAM_PROTOCOL_TYPES_SCIP_PROTOCOL_TYPES_H
+#ifndef UAM__PROTOCOL_TYPES__SCIP_PROTOCOL_TYPES_HPP_
+#define UAM__PROTOCOL_TYPES__SCIP_PROTOCOL_TYPES_HPP_
 
 #include <string>
 
@@ -76,4 +76,4 @@ struct PPReply
 }  // namespace scip_protocol
 }  // namespace uam
 
-#endif  // UAM_PROTOCOL_TYPES_SCIP_PROTOCOL_TYPES_H
+#endif  // UAM__PROTOCOL_TYPES__SCIP_PROTOCOL_TYPES_HPP_

@@ -32,11 +32,12 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#include <uam/protocol_types/uam_protocol_types.hpp>
 #include <uam/workers/sensing_data/ar06_worker.hpp>
 
 #include <optional>
 #include <string>
+
+#include <uam/protocol_types/uam_protocol_types.hpp>
 
 namespace uam
 {

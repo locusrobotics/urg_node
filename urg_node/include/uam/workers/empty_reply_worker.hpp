@@ -32,13 +32,13 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_EMPTY_REPLY_WORKER_H
-#define UAM_WORKERS_EMPTY_REPLY_WORKER_H
-
-#include <uam/workers/uam_worker_base.hpp>
+#ifndef UAM__WORKERS__EMPTY_REPLY_WORKER_HPP_
+#define UAM__WORKERS__EMPTY_REPLY_WORKER_HPP_
 
 #include <optional>
 #include <string_view>
+
+#include <uam/workers/uam_worker_base.hpp>
 
 namespace uam
 {
@@ -107,4 +107,4 @@ public:
 };
 }  // namespace uam
 
-#endif  // UAM_WORKERS_EMPTY_REPLY_WORKER_H
+#endif  // UAM__WORKERS__EMPTY_REPLY_WORKER_HPP_

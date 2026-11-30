@@ -31,8 +31,11 @@
  * Author: Chad Rockey
  */
 
-#ifndef URG_NODE_URG_C_WRAPPER_H
-#define URG_NODE_URG_C_WRAPPER_H
+#ifndef URG_NODE__URG_C_WRAPPER_HPP_
+#define URG_NODE__URG_C_WRAPPER_HPP_
+
+#include <urg_c/urg_sensor.h>
+#include <urg_c/urg_utils.h>
 
 #include <stdexcept>
 #include <sstream>
@@ -44,13 +47,9 @@
 #include <sensor_msgs/msg/laser_scan.hpp>
 #include <sensor_msgs/msg/multi_echo_laser_scan.hpp>
 
-#include <urg_c/urg_sensor.h>
-#include <urg_c/urg_utils.h>
 #include <uam/workers/sensing_data/ar00_worker.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-
 
 namespace urg_node
 {
@@ -260,4 +259,4 @@ private:
 };
 }  // namespace urg_node
 
-#endif  // URG_NODE_URG_C_WRAPPER_H
+#endif  // URG_NODE__URG_C_WRAPPER_HPP_

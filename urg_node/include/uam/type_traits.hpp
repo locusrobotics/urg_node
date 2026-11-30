@@ -32,8 +32,8 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_TYPE_TRAITS_H
-#define UAM_TYPE_TRAITS_H
+#ifndef UAM__TYPE_TRAITS_HPP_
+#define UAM__TYPE_TRAITS_HPP_
 
 #include <type_traits>
 
@@ -106,4 +106,4 @@ template <template <class...> class Op, class... Args>
 using is_detected = typename detail::detector<nonesuch, void, Op, Args...>::value_t;
 }  // namespace uam
 
-#endif  // UAM_TYPE_TRAITS_H
+#endif  // UAM__TYPE_TRAITS_HPP_

@@ -32,8 +32,13 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_UAM_WORKER_BASE_H
-#define UAM_WORKERS_UAM_WORKER_BASE_H
+#ifndef UAM__WORKERS__UAM_WORKER_BASE_HPP_
+#define UAM__WORKERS__UAM_WORKER_BASE_HPP_
+
+#include <iomanip>
+#include <optional>
+#include <string>
+#include <string_view>
 
 #include <rclcpp/rclcpp.hpp>
 #include <uam/protocol_types/uam_protocol_types.hpp>
@@ -43,11 +48,6 @@
 #include <boost/crc.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <iomanip>
-#include <optional>
-#include <string>
-#include <string_view>
 
 namespace uam
 {
@@ -252,7 +252,8 @@ public:
         LOCUS_LOG_WARN_STREAM(logger_, "Received unexpected packet.");
       }
       else
-        LOCUS_LOG_WARN_STREAM(logger_, "Received wrong packet size and crc check failed for packet type: " << HeaderMSB << HeaderLSB);
+        LOCUS_LOG_WARN_STREAM(
+          logger_, "Received wrong packet size and crc check failed for packet type: " << HeaderMSB << HeaderLSB);
       return std::nullopt;
     }
 
@@ -298,7 +299,8 @@ public:
     }
     else
     {
-      LOCUS_LOG_WARN_STREAM_THROTTLE(logger_, 5.0, "No handler for " << HeaderMSB << HeaderLSB << SubHeaderMSB << SubHeaderLSB);
+      LOCUS_LOG_WARN_STREAM_THROTTLE(
+        logger_, 5.0, "No handler for " << HeaderMSB << HeaderLSB << SubHeaderMSB << SubHeaderLSB);
     }
     return true;
   }
@@ -465,7 +467,8 @@ protected:
 
     if (current_crc != expected_crc)
     {
-      LOCUS_LOG_WARN_STREAM(logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << expected_crc);
+      LOCUS_LOG_WARN_STREAM(
+        logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << expected_crc);
       return false;
     }
     // Parse status
@@ -487,7 +490,8 @@ protected:
     decodeField(expected_crc);
     if (current_crc != expected_crc)
     {
-      LOCUS_LOG_WARN_STREAM(logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << expected_crc);
+      LOCUS_LOG_WARN_STREAM(
+        logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << expected_crc);
       return false;
     }
     return true;
@@ -651,4 +655,4 @@ protected:
 
 }  // namespace uam
 
-#endif  // UAM_WORKERS_UAM_WORKER_BASE_H
+#endif  // UAM__WORKERS__UAM_WORKER_BASE_HPP_

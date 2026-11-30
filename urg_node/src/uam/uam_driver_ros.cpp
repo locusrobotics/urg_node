@@ -33,12 +33,6 @@
  *********************************************************************/
 
 #include <uam/uam_driver_ros.hpp>
-#include <urg_node/uam_driver_parameters.hpp>
-#include <geometry_msgs/msg/point.hpp>
-#include <sensor_msgs/msg/point_cloud2.hpp>
-#include <sensor_msgs/point_cloud2_iterator.hpp>
-#include <urg_node_msgs/msg/status.hpp>
-#include <std_srvs/srv/trigger.hpp>
 
 #include <algorithm>
 #include <atomic>
@@ -48,6 +42,13 @@
 #include <string>
 #include <vector>
 #include <utility>
+
+#include <urg_node/uam_driver_parameters.hpp>
+#include <geometry_msgs/msg/point.hpp>
+#include <sensor_msgs/msg/point_cloud2.hpp>
+#include <sensor_msgs/point_cloud2_iterator.hpp>
+#include <urg_node_msgs/msg/status.hpp>
+#include <std_srvs/srv/trigger.hpp>
 
 namespace uam
 {
@@ -409,7 +410,8 @@ bool UamROS::configure()
     configure_attempts_++;
     if (configure_attempts_ > static_cast<uint32_t>(params_.configure_attempts))
     {
-      LOCUS_LOG_WARN_STREAM(logger_, "Could not configure lidar after " << configure_attempts_ << " attempts. Triggering hard reset");
+      LOCUS_LOG_WARN_STREAM(
+        logger_, "Could not configure lidar after " << configure_attempts_ << " attempts. Triggering hard reset");
       if (lidarHardReset())
       {
         configure_attempts_ = 0;

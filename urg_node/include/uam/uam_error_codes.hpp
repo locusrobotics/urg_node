@@ -32,15 +32,15 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_UAM_ERROR_CODES_H
-#define UAM_UAM_ERROR_CODES_H
-
-#include <boost/assign/list_of.hpp>
+#ifndef UAM__UAM_ERROR_CODES_HPP_
+#define UAM__UAM_ERROR_CODES_HPP_
 
 #include <array>
 #include <map>
 #include <string>
 #include <type_traits>
+
+#include <boost/assign/list_of.hpp>
 
 namespace uam
 {
@@ -149,4 +149,4 @@ const auto YRStatusErrorCodeToString = std::map<uint16_t, std::string>(
 
 }  // namespace uam
 
-#endif  // UAM_UAM_ERROR_CODES_H
+#endif  // UAM__UAM_ERROR_CODES_HPP_

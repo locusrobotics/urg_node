@@ -32,14 +32,14 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_SCAN_PARAMS_H
-#define UAM_SCAN_PARAMS_H
-
-#include <uam/protocol_types/scip_protocol_types.hpp>
+#ifndef UAM__SCAN_PARAMS_HPP_
+#define UAM__SCAN_PARAMS_HPP_
 
 #include <algorithm>
 #include <cmath>
 #include <utility>
+
+#include <uam/protocol_types/scip_protocol_types.hpp>
 
 namespace uam
 {
@@ -341,4 +341,4 @@ private:
 
 }  // namespace uam
 
-#endif  // UAM_SCAN_PARAMS_H
+#endif  // UAM__SCAN_PARAMS_HPP_

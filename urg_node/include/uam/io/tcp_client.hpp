@@ -32,8 +32,11 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_IO_TCP_CLIENT_H
-#define UAM_IO_TCP_CLIENT_H
+#ifndef UAM__IO__TCP_CLIENT_HPP_
+#define UAM__IO__TCP_CLIENT_HPP_
+
+#include <memory>
+#include <string>
 
 #include <boost/asio.hpp>
 #include <boost/make_shared.hpp>
@@ -44,9 +47,6 @@
 #include <uam/uam_visitors.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <memory>
-#include <string>
 
 namespace uam
 {
@@ -330,4 +330,4 @@ private:
 
 }  // namespace uam
 
-#endif  // UAM_IO_TCP_CLIENT_H
+#endif  // UAM__IO__TCP_CLIENT_HPP_

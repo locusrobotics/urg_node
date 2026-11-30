@@ -32,8 +32,8 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_UAM_VISITORS_H
-#define UAM_UAM_VISITORS_H
+#ifndef UAM__UAM_VISITORS_HPP_
+#define UAM__UAM_VISITORS_HPP_
 
 #include <uam/protocol_types/uam_protocol_types.hpp>
 #include <uam/visitor.hpp>
@@ -289,4 +289,4 @@ static_assert(sizeof(protocol::XR00CommandReply) == 106);
 
 }  // namespace uam
 
-#endif  // UAM_UAM_VISITORS_H
+#endif  // UAM__UAM_VISITORS_HPP_

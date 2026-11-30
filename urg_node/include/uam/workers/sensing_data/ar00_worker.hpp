@@ -32,16 +32,16 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_SENSING_DATA_AR00_WORKER_H
-#define UAM_WORKERS_SENSING_DATA_AR00_WORKER_H
+#ifndef UAM__WORKERS__SENSING_DATA__AR00_WORKER_HPP_
+#define UAM__WORKERS__SENSING_DATA__AR00_WORKER_HPP_
+
+#include <optional>
+#include <string_view>
 
 #include <uam/protocol_types/uam_protocol_types.hpp>
 #include <uam/uam_error_codes.hpp>
 #include <uam/workers/uam_worker_base.hpp>
 #include <uam/uam_visitors.hpp>
-
-#include <optional>
-#include <string_view>
 
 namespace uam
 {
@@ -106,4 +106,4 @@ private:
 
 }  // namespace uam
 
-#endif  // UAM_WORKERS_SENSING_DATA_AR00_WORKER_H
+#endif  // UAM__WORKERS__SENSING_DATA__AR00_WORKER_HPP_
