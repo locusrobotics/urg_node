@@ -31,8 +31,11 @@ find_package(urg_node_msgs REQUIRED)
 
 if(BUILD_URG)
   find_package(diagnostic_updater REQUIRED)
+  find_package(generate_parameter_library REQUIRED)
   find_package(laser_proc REQUIRED)
   find_package(urg_c REQUIRED)
+
+  generate_parameter_library(urg_node_parameters params/urg_node.yaml)
 
   add_library(urg_node_driver SHARED
     src/urg_c_wrapper.cpp
@@ -56,6 +59,7 @@ if(BUILD_URG)
     urg_c
     urg_node_msgs
   )
+  target_link_libraries(urg_node_driver PRIVATE urg_node_parameters)
   rclcpp_components_register_node(urg_node_driver
     PLUGIN "urg_node::UrgNode"
     EXECUTABLE urg_node)
@@ -172,6 +176,12 @@ if(BUILD_TESTING AND (BUILD_URG OR BUILD_UAM))
   ament_lint_auto_find_test_dependencies()
 endif()
 
+if(BUILD_TESTING AND BUILD_URG)
+  find_package(ament_cmake_gtest REQUIRED)
+  ament_add_gtest(test_urg_node_parameters test/test_urg_node_parameters.cpp)
+  target_link_libraries(test_urg_node_parameters urg_node_parameters)
+endif()
+
 if(BUILD_URG OR BUILD_UAM)
   install(DIRECTORY launch
     DESTINATION share/${PROJECT_NAME}
@@ -191,6 +201,7 @@ endif()
 if(BUILD_URG)
   ament_export_dependencies(
     diagnostic_updater
+    generate_parameter_library
     laser_proc
     urg_c
   )
