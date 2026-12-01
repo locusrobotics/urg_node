@@ -323,6 +323,15 @@ public:
     command_timeout_ = std::chrono::duration<double>(timeout);
   }
 
+  /**
+   * @brief Set command send timeout
+   * @param[in] timeout - Timeout in seconds
+   */
+  inline void setCommandSendTimeout(const double timeout)
+  {
+    command_send_timeout_ = std::chrono::duration<double>(timeout);
+  }
+
 private:
   /**
    * \defgroup io ASIO event loop variables for sending and receiving TCP packets
@@ -376,7 +385,7 @@ private:
   /**
    * @brief Timeout used when sending
    */
-  std::chrono::seconds command_send_timeout_;
+  std::chrono::duration<double> command_send_timeout_;
 
   /**
    * @brief Flag to store message subscription mode

@@ -63,6 +63,13 @@ urg_node_parameters:
     read_only: true
     validation:
       bounds<>: [1.0, 2147483647.0]
+  diagnostics_update_period:
+    type: double
+    default_value: 1.0
+    description: "Interval between diagnostics updates in seconds"
+    read_only: true
+    validation:
+      bounds<>: [0.1, 60.0]
   get_detailed_status:
     type: bool
     default_value: false

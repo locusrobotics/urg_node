@@ -125,7 +125,8 @@ public:
    *
    * @return true if command successfully sent, false otherwise.
    */
-  inline bool asyncSend(const std::string& command, const std::chrono::seconds timeout = std::chrono::seconds(5))
+  inline bool asyncSend(
+    const std::string& command, const std::chrono::duration<double> timeout = std::chrono::seconds(5))
   {
     if (!connected_)
       return false;

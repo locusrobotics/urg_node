@@ -128,3 +128,31 @@ uam_driver_parameters:
     description: "Failed configuration attempts tolerated before a hard reset"
     validation:
       bounds<>: [0, 2147483647]
+  command_reply_timeout:
+    type: double
+    default_value: 10.0
+    description: "Time to wait for a command reply in seconds"
+    read_only: true
+    validation:
+      bounds<>: [0.1, 60.0]
+  command_send_timeout:
+    type: double
+    default_value: 5.0
+    description: "Time to wait for a command send to complete in seconds"
+    read_only: true
+    validation:
+      bounds<>: [0.1, 60.0]
+  lidar_hard_reset_timeout:
+    type: double
+    default_value: 10.0
+    description: "Time to wait for the lidar power-cycle service response in seconds"
+    read_only: true
+    validation:
+      bounds<>: [0.1, 60.0]
+  status_request_scan_cycles:
+    type: int
+    default_value: 2
+    description: "Number of scan cycles the status service waits for a status update"
+    read_only: true
+    validation:
+      bounds<>: [1, 100]

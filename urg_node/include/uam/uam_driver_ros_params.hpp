@@ -174,6 +174,26 @@ public:
    * This setting cannot be set to true if intensity is to be used
    */
   bool use_multi_echo;
+
+  /**
+   * @brief Time to wait for a reply to a sent command
+   */
+  rclcpp::Duration command_reply_timeout;
+
+  /**
+   * @brief Time to wait for a command send to complete
+   */
+  rclcpp::Duration command_send_timeout;
+
+  /**
+   * @brief Time to wait for the lidar power-cycle service response
+   */
+  rclcpp::Duration lidar_hard_reset_timeout;
+
+  /**
+   * @brief Number of scan cycles the status service waits for a status update
+   */
+  int status_request_scan_cycles;
 };
 }  // namespace uam
 

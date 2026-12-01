@@ -74,6 +74,9 @@ UamROS::UamROS(const rclcpp::NodeOptions & node_options) :
         UamROSParams::fromParams(generated, this->get_logger())));
   });
 
+  lidar_.setCommandReplyTimeout(params->command_reply_timeout.seconds());
+  lidar_.setCommandSendTimeout(params->command_send_timeout.seconds());
+
   // Latched (transient-local) QoS, to emulate the ROS1 latched topics for status/safety area publishers.
   const auto latched_qos = rclcpp::QoS(1).transient_local();
 
@@ -240,7 +243,7 @@ bool UamROS::lidarHardReset()
 {
   const auto params = std::atomic_load(&params_);
   // Fast-path: bail out earlier if the lidar hard reset service is not ready
-  // to avoid the 10-second timeout on service call.
+  // to avoid waiting out the service call timeout.
   if (!lidar_hard_reset_client_->service_is_ready())
   {
     LOCUS_LOG_ERROR_STREAM(logger_,
@@ -260,7 +263,9 @@ bool UamROS::lidarHardReset()
       // Blocks this call until the response is ready. The response is delivered by the
       // lidar_hard_reset_callback_group_ (a Reentrant group), which the MultiThreadedExecutor
       // spinning this node can service concurrently with this (blocked) callback.
-      if (future.wait_for(std::chrono::seconds(10)) == std::future_status::ready)
+      if (
+        future.wait_for(params->lidar_hard_reset_timeout.to_chrono<std::chrono::nanoseconds>()) ==
+        std::future_status::ready)
       {
         auto response = future.get();
         if (response->success)
@@ -314,8 +319,9 @@ void UamROS::statusCallback(
   // Because we wait 1/2 of scan cycle for the status
   // Half cycle expected to be 0.03[s] / 2 = 0.015 [s]
   // 2 scan cycles -> 4 half(s) of scan
-  static const uint32_t scan_cycles_timeout = 2;
-  static const uint32_t half_scan_cycles_timeout = scan_cycles_timeout * 2;
+  const uint32_t scan_cycles_timeout =
+    static_cast<uint32_t>(std::atomic_load(&params_)->status_request_scan_cycles);
+  const uint32_t half_scan_cycles_timeout = scan_cycles_timeout * 2;
   const auto sleep_time = std::chrono::duration<double>(getScanParams()->getScanPeriod() / 2);
 
   // Let the received thread know that we are expecting status

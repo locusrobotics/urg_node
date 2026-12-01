@@ -75,7 +75,11 @@ UamROSParams UamROSParams::fromParams(
     reference_safety_area,
     rclcpp::Duration::from_seconds(generated.time_offset),
     generated.publish_intensity,
-    generated.publish_multiecho && !generated.publish_intensity
+    generated.publish_multiecho && !generated.publish_intensity,
+    rclcpp::Duration::from_seconds(generated.command_reply_timeout),
+    rclcpp::Duration::from_seconds(generated.command_send_timeout),
+    rclcpp::Duration::from_seconds(generated.lidar_hard_reset_timeout),
+    static_cast<int>(generated.status_request_scan_cycles)
   };
 }
 
