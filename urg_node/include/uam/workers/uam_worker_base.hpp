@@ -173,11 +173,19 @@ public:
   {
     // Check the expected packet size
     uint32_t recv_bytes;
-    header_visitor_.cmd_size.get(buffer, recv_bytes);
+    if (!header_visitor_.cmd_size.get(buffer, recv_bytes))
+    {
+      LOCUS_LOG_WARN_STREAM(logger_, "Could not decode reply size.");
+      return std::nullopt;
+    }
     bool is_size_valid = validateSize(recv_bytes) && buffer.size() == recv_bytes;
     // Decode status
     uint16_t status;
-    header_visitor_.status.get(buffer, status);
+    if (!header_visitor_.status.get(buffer, status))
+    {
+      LOCUS_LOG_WARN_STREAM(logger_, "Could not decode status.");
+      return std::nullopt;
+    }
 
     // validate crc
     bool is_crc_valid = validateCrc(buffer, is_size_valid);
@@ -445,24 +453,36 @@ protected:
    */
   bool validateCrc(const std::string_view& buffer, const bool is_size_valid = true) const
   {
-    // Calculate reply crc
-    auto current_crc = calculateReplyCrc(buffer);
-
-    uint32_t expected_crc;
-    if (is_size_valid)
-      footer_visitor_.crc.get(buffer, expected_crc);
-    else if (buffer.size() - 1 - sizeof(protocol::CommandFooter))
+    if (buffer.size() < sizeof(protocol::CommandReplyHeader::stx) + sizeof(protocol::CommandFooter))
     {
       LOCUS_LOG_ERROR_STREAM(logger_, "Invalid packet size, cannot get crc!");
       return false;
     }
+
+    // Calculate reply crc
+    auto current_crc = calculateReplyCrc(buffer);
+
+    uint32_t expected_crc = 0;
+    if (is_size_valid)
+    {
+      if (!footer_visitor_.crc.get(buffer, expected_crc))
+      {
+        LOCUS_LOG_WARN_STREAM(logger_, "Could not decode packet CRC.");
+        return false;
+      }
+    }
     else
     {
-      // This mean that we cannot trust the footer visitor as we have the wrong buffer
-      // offset, from the buffer size
-      auto expected_footer_position = buffer.size() - 1 - sizeof(protocol::CommandFooter);
+      // The buffer does not have the expected size, so the fixed footer
+      // visitor offset cannot be trusted; locate the footer from the actual
+      // buffer size instead
+      const auto expected_footer_position = buffer.size() - 1 - sizeof(protocol::CommandFooter);
       CommandFooterVisitor tmp_visitor(expected_footer_position);
-      tmp_visitor.crc.get(buffer, expected_crc);
+      if (!tmp_visitor.crc.get(buffer, expected_crc))
+      {
+        LOCUS_LOG_WARN_STREAM(logger_, "Could not decode packet CRC.");
+        return false;
+      }
     }
 
     if (current_crc != expected_crc)
