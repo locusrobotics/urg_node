@@ -47,7 +47,6 @@ urg_node_parameters:
     type: int
     default_value: 4
     description: "Number of scan errors tolerated before reconnecting"
-    read_only: true
     validation:
       bounds<>: [0, 2147483647]
   diagnostics_tolerance:
@@ -68,22 +67,24 @@ urg_node_parameters:
     type: bool
     default_value: false
     description: "Request detailed sensor status"
-    read_only: true
   frame_id:
     type: string
     default_value: "laser"
     description: "Frame ID of published scans"
-    read_only: true
   time_offset:
     type: double
     default_value: 0.0
     description: "Offset added to scan timestamps in seconds"
-    read_only: true
+    validation:
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   range_offset:
     type: double
     default_value: 0.0
     description: "Offset added to ranges in meters"
-    read_only: true
+    validation:
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   angle_min:
     type: double
     default_value: -3.141592
