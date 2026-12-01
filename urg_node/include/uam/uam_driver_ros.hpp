@@ -152,10 +152,6 @@ private:
   /**
    * @brief Scan callback packet callback
    *
-   * Dynamic reconfiguration (changing angle_min/angle_max/time_offset/range_offset/
-   * discard_startup_data_s at runtime) is not implemented yet; these values are
-   * read once at startup and applied in configure().
-   *
    * @param[in] reply - Reply message
    * @param[in] wall_time - wall time
    */
@@ -173,8 +169,9 @@ private:
       // we already log about this somewhere else
       return;
     }
-    const rclcpp::Duration time_offset = params_.time_offset;
-    const double range_offset = params_.range_offset;
+    const auto params = std::atomic_load(&params_);
+    const rclcpp::Duration time_offset = params->time_offset;
+    const double range_offset = params->range_offset;
 
     // Update status
     updateStatus(reply.sensing_data);
@@ -198,7 +195,7 @@ private:
 
     // Fill scan metadata and header
     sensor_msgs::msg::LaserScan msg;
-    msg.header.frame_id = params_.frame_id;
+    msg.header.frame_id = params->frame_id;
     msg.angle_min = scan_params->getAngleMin();
     msg.angle_max = scan_params->getAngleMax();
     msg.angle_increment = scan_params->getAngleIncrement();
@@ -226,10 +223,10 @@ private:
     msg.ranges.reserve(number_of_readings);
 
     const sensor_msgs::msg::LaserScan::ConstSharedPtr safety_area =
-      params_.reference_safety_area.has_value() &&
+      params->reference_safety_area.has_value() &&
         safety_areas_.count(reply.sensing_data.area_number) &&
-        0 != safety_areas_.at(reply.sensing_data.area_number).count(*params_.reference_safety_area) ?
-        safety_areas_.at(reply.sensing_data.area_number).at(*params_.reference_safety_area).second :
+        0 != safety_areas_.at(reply.sensing_data.area_number).count(*params->reference_safety_area) ?
+        safety_areas_.at(reply.sensing_data.area_number).at(*params->reference_safety_area).second :
         nullptr;
 
     std::vector<std::pair<size_t, float>> ranges_in_safety_area;
@@ -404,7 +401,7 @@ private:
    * @brief UAM configuration parameters
    */
   std::shared_ptr<uam_driver_parameters::ParamListener> param_listener_;
-  UamROSParams params_;
+  std::shared_ptr<const UamROSParams> params_;
 
   /**@}*/
 

@@ -40,10 +40,9 @@ uam_driver_parameters:
     type: double
     default_value: 0.0
     description: "Offset added to scan timestamps in seconds"
-    read_only: true
     validation:
-      gt_eq<>: [-9223372035.0]
-      lt_eq<>: [9223372035.0]
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   reconfiguration_timeout:
     type: double
     default_value: 5.0
@@ -64,7 +63,6 @@ uam_driver_parameters:
     type: double
     default_value: 30.0
     description: "Minimum interval between lidar power cycles in seconds"
-    read_only: true
     validation:
       gt_eq<>: [0.0]
       lt_eq<>: [9223372035.0]
@@ -102,7 +100,9 @@ uam_driver_parameters:
     type: double
     default_value: 0.0
     description: "Offset added to ranges in meters"
-    read_only: true
+    validation:
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   log_safety_areas_crc:
     type: bool
     default_value: false
@@ -112,7 +112,6 @@ uam_driver_parameters:
     type: double
     default_value: 0.0
     description: "Time to discard scan data after connecting, in seconds"
-    read_only: true
     validation:
       gt_eq<>: [0.0]
       lt_eq<>: [9223372035.0]
@@ -127,6 +126,5 @@ uam_driver_parameters:
     type: int
     default_value: 3
     description: "Failed configuration attempts tolerated before a hard reset"
-    read_only: true
     validation:
       bounds<>: [0, 2147483647]

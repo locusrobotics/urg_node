@@ -76,15 +76,85 @@ TEST_F(UamParametersTest, DriverDefaultsAndReadOnly)
 
   const std::vector<std::string> names = {
     "angle_min", "angle_max", "publish_intensity", "publish_multiecho", "frame_id",
-    "ip_address", "ip_port", "time_offset", "reconfiguration_timeout", "scan_timeout",
-    "lidar_power_cycle_interval", "topic", "status_topic", "points_in_safety_area_topic",
+    "ip_address", "ip_port", "reconfiguration_timeout", "scan_timeout",
+    "topic", "status_topic", "points_in_safety_area_topic",
     "provide_laser_status_service", "request_status_service", "lidar_hard_reset_service",
-    "range_offset", "log_safety_areas_crc", "discard_startup_data_s",
-    "reference_safety_area_type", "configure_attempts"
+    "log_safety_areas_crc", "reference_safety_area_type"
   };
   for (const auto & name : names) {
     EXPECT_TRUE(node->describe_parameter(name).read_only) << name;
     EXPECT_FALSE(node->set_parameter(node->get_parameter(name)).successful) << name;
+  }
+}
+
+TEST_F(UamParametersTest, DriverDynamicParametersInvokeCallback)
+{
+  auto node = std::make_shared<rclcpp::Node>("uam_parameter_updates");
+  uam_driver_parameters::ParamListener listener(node);
+  auto updated = uam::UamROSParams::fromParams(listener.get_params(), node->get_logger());
+  int callback_count = 0;
+  listener.setUserCallback([&](const auto & params) {
+    updated = uam::UamROSParams::fromParams(params, node->get_logger());
+    ++callback_count;
+  });
+
+  const std::vector<std::string> names = {
+    "time_offset", "range_offset", "configure_attempts",
+    "lidar_power_cycle_interval", "discard_startup_data_s"
+  };
+  for (const auto & name : names) {
+    EXPECT_FALSE(node->describe_parameter(name).read_only) << name;
+  }
+
+  const auto result = node->set_parameters_atomically({
+    rclcpp::Parameter("time_offset", -0.5),
+    rclcpp::Parameter("range_offset", 0.1),
+    rclcpp::Parameter("configure_attempts", 2),
+    rclcpp::Parameter("lidar_power_cycle_interval", 12.5),
+    rclcpp::Parameter("discard_startup_data_s", 3.0)
+  });
+  ASSERT_TRUE(result.successful) << result.reason;
+  EXPECT_EQ(callback_count, 1);
+  EXPECT_DOUBLE_EQ(updated.time_offset.seconds(), -0.5);
+  EXPECT_DOUBLE_EQ(updated.range_offset, 0.1);
+  EXPECT_EQ(updated.configure_attempts, 2);
+  EXPECT_DOUBLE_EQ(updated.lidar_power_cycle_interval.seconds(), 12.5);
+  EXPECT_DOUBLE_EQ(updated.discard_startup_data_s, 3.0);
+  EXPECT_EQ(updated.ip_address, "localhost");
+  EXPECT_FALSE(updated.reference_safety_area.has_value());
+
+  const auto rejected_batch = node->set_parameters_atomically({
+    rclcpp::Parameter("time_offset", 1.0),
+    rclcpp::Parameter("configure_attempts", -1)
+  });
+  EXPECT_FALSE(rejected_batch.successful);
+  EXPECT_EQ(callback_count, 1);
+  EXPECT_DOUBLE_EQ(updated.time_offset.seconds(), -0.5);
+
+  const std::vector<rclcpp::Parameter> invalid_parameters = {
+    rclcpp::Parameter("time_offset", std::numeric_limits<double>::quiet_NaN()),
+    rclcpp::Parameter("time_offset", -5.01),
+    rclcpp::Parameter("time_offset", 5.01),
+    rclcpp::Parameter("range_offset", std::numeric_limits<double>::infinity()),
+    rclcpp::Parameter("range_offset", -5.01),
+    rclcpp::Parameter("range_offset", 5.01),
+    rclcpp::Parameter("configure_attempts", -1),
+    rclcpp::Parameter("lidar_power_cycle_interval", -1.0),
+    rclcpp::Parameter("discard_startup_data_s", -1.0)
+  };
+  for (const auto & parameter : invalid_parameters) {
+    EXPECT_FALSE(node->set_parameter(parameter).successful) << parameter.get_name();
+    EXPECT_EQ(callback_count, 1);
+  }
+
+  for (const double bound : {-5.0, 5.0}) {
+    const auto at_bound = node->set_parameters_atomically({
+      rclcpp::Parameter("time_offset", bound),
+      rclcpp::Parameter("range_offset", bound)
+    });
+    ASSERT_TRUE(at_bound.successful) << at_bound.reason;
+    EXPECT_DOUBLE_EQ(updated.time_offset.seconds(), bound);
+    EXPECT_DOUBLE_EQ(updated.range_offset, bound);
   }
 }
 

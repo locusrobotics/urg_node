@@ -59,25 +59,33 @@ UamROS::UamROS(const rclcpp::NodeOptions & node_options) :
   lidar_(this->get_logger()),
   param_listener_(std::make_shared<uam_driver_parameters::ParamListener>(
     this->get_node_parameters_interface(), this->get_logger())),
-  params_(UamROSParams::fromParams(param_listener_->get_params(), this->get_logger())),
+  params_(std::make_shared<const UamROSParams>(
+    UamROSParams::fromParams(param_listener_->get_params(), this->get_logger()))),
   scan_stamp_(0, 0, RCL_ROS_TIME),
   configured_stamp_(0, 0, RCL_ROS_TIME),
   discard_data_until_(0, 0, RCL_ROS_TIME),
   publish_status_requested_(false),
   logger_(this->get_logger())
 {
+  const auto params = std::atomic_load(&params_);
+  param_listener_->setUserCallback([this](const uam_driver_parameters::Params& generated) {
+    std::atomic_store(
+      &params_, std::make_shared<const UamROSParams>(
+        UamROSParams::fromParams(generated, this->get_logger())));
+  });
+
   // Latched (transient-local) QoS, to emulate the ROS1 latched topics for status/safety area publishers.
   const auto latched_qos = rclcpp::QoS(1).transient_local();
 
-  scan_publisher_ = this->create_publisher<sensor_msgs::msg::LaserScan>(params_.scan_topic, 1);
+  scan_publisher_ = this->create_publisher<sensor_msgs::msg::LaserScan>(params->scan_topic, 1);
   status_on_request_publisher_ =
-    this->create_publisher<urg_node_msgs::msg::Status>(params_.status_topic, latched_qos);
+    this->create_publisher<urg_node_msgs::msg::Status>(params->status_topic, latched_qos);
   status_on_update_publisher_ =
-    this->create_publisher<urg_node_msgs::msg::Status>(params_.status_topic + "_update", latched_qos);
-  if (params_.provide_laser_status_service)
+    this->create_publisher<urg_node_msgs::msg::Status>(params->status_topic + "_update", latched_qos);
+  if (params->provide_laser_status_service)
   {
     request_status_service_ = this->create_service<std_srvs::srv::Trigger>(
-      params_.request_status_service,
+      params->request_status_service,
       std::bind(
         &UamROS::statusCallback, this,
         std::placeholders::_1, std::placeholders::_2, std::placeholders::_3));
@@ -90,15 +98,15 @@ UamROS::UamROS(const rclcpp::NodeOptions & node_options) :
     this->create_callback_group(rclcpp::CallbackGroupType::MutuallyExclusive);
 
   configure_timer_ = this->create_wall_timer(
-    std::chrono::duration<double>(params_.reconfiguration_timeout.seconds()),
+    std::chrono::duration<double>(params->reconfiguration_timeout.seconds()),
     std::bind(&UamROS::configureTimerCallback, this),
     timer_callback_group_,
     false);
 
   points_in_area_pub_ =
-    this->create_publisher<sensor_msgs::msg::PointCloud2>(params_.points_in_safety_area_topic, 10);
+    this->create_publisher<sensor_msgs::msg::PointCloud2>(params->points_in_safety_area_topic, 10);
   points_in_area_markers_pub_ = this->create_publisher<visualization_msgs::msg::Marker>(
-    params_.points_in_safety_area_topic + "_markers", 10);
+    params->points_in_safety_area_topic + "_markers", 10);
 
   // lidar_hard_reset_client_ uses its own reentrant callback group so its
   // response can be processed while lidarHardReset() blocks waiting for it
@@ -107,13 +115,13 @@ UamROS::UamROS(const rclcpp::NodeOptions & node_options) :
   lidar_hard_reset_callback_group_ =
     this->create_callback_group(rclcpp::CallbackGroupType::Reentrant);
   lidar_hard_reset_client_ = this->create_client<std_srvs::srv::Trigger>(
-    params_.lidar_hard_reset_service, rclcpp::ServicesQoS(), lidar_hard_reset_callback_group_);
+    params->lidar_hard_reset_service, rclcpp::ServicesQoS(), lidar_hard_reset_callback_group_);
 
   // Advertise safety area publisher
   advertiseSafetyAreaPublishers();
 
   scan_watchdog_timer_ = this->create_wall_timer(
-    std::chrono::duration<double>(params_.scan_timeout.seconds()),
+    std::chrono::duration<double>(params->scan_timeout.seconds()),
     std::bind(&UamROS::scanWatchdogTimerCallback, this),
     timer_callback_group_);
 
@@ -203,6 +211,7 @@ void UamROS::publishSafetyArea(const size_t area_number)
 
 void UamROS::scanWatchdogTimerCallback()
 {
+  const auto params = std::atomic_load(&params_);
   // If the timeout has expired, try to reconnect to the lidar
   rclcpp::Time last_scan_stamp(0, 0, RCL_ROS_TIME);
   rclcpp::Time last_activity(0, 0, RCL_ROS_TIME);
@@ -213,11 +222,11 @@ void UamROS::scanWatchdogTimerCallback()
   }
   const rclcpp::Time now = this->get_clock()->now();
   const rclcpp::Duration elapsed_time = now - last_activity;
-  if (configured_ && elapsed_time > params_.scan_timeout)
+  if (configured_ && elapsed_time > params->scan_timeout)
   {
     LOCUS_LOG_WARN_STREAM(logger_,
       "No scan sector messages have been received from Hokuyo lidar ("
-      << params_.ip_address << ") in the last " << std::setprecision(3) << elapsed_time.seconds() << " seconds (since "
+      << params->ip_address << ") in the last " << std::setprecision(3) << elapsed_time.seconds() << " seconds (since "
       << last_scan_stamp.nanoseconds() << "). Resetting the lidar.");
 
     auto lidar_reset_done = lidarHardReset();
@@ -229,18 +238,19 @@ void UamROS::scanWatchdogTimerCallback()
 
 bool UamROS::lidarHardReset()
 {
+  const auto params = std::atomic_load(&params_);
   // Fast-path: bail out earlier if the lidar hard reset service is not ready
   // to avoid the 10-second timeout on service call.
   if (!lidar_hard_reset_client_->service_is_ready())
   {
     LOCUS_LOG_ERROR_STREAM(logger_,
-      "Lidar hard reset service '" << params_.lidar_hard_reset_service
+      "Lidar hard reset service '" << params->lidar_hard_reset_service
       << "' is not available. Skipping lidar restart.");
     return false;
   }
   if (
     !last_restart_time_.has_value() ||
-    this->get_clock()->now() - last_restart_time_.value() > params_.lidar_power_cycle_interval)
+    this->get_clock()->now() - last_restart_time_.value() > params->lidar_power_cycle_interval)
   {
     try
     {
@@ -361,16 +371,17 @@ void UamROS::triggerReconfigure()
 
 bool UamROS::configure()
 {
+  const auto params = std::atomic_load(&params_);
   try
   {
-    lidar_.connect(params_.ip_address, params_.ip_port);
+    lidar_.connect(params->ip_address, params->ip_port);
     LOCUS_LOG_INFO_STREAM(logger_, "Connected to Uam lidar.");
 
     // TODO(cribeiromendes): make scip commands work seamlessly. Right now we
     // need to ask this before starting continuous async reads
 
     auto scan_params = std::make_shared<ScanParameters>(lidar_.getScanDetails());
-    scan_params->setAngleLimits(params_.angle_min, params_.angle_max);
+    scan_params->setAngleLimits(params->angle_min, params->angle_max);
     setScanParams(std::move(scan_params));
 
     auto version_details = toString(lidar_.getVersionDetails());
@@ -386,11 +397,12 @@ bool UamROS::configure()
     {
       std::lock_guard<std::mutex> lock(watchdog_mutex_);
       configured_stamp_ = this->get_clock()->now();
-      if (params_.discard_startup_data_s > 0.0)
+      const auto discard_duration = std::atomic_load(&params_)->discard_startup_data_s;
+      if (discard_duration > 0.0)
       {
-        discard_data_until_ = configured_stamp_ + rclcpp::Duration::from_seconds(params_.discard_startup_data_s);
+        discard_data_until_ = configured_stamp_ + rclcpp::Duration::from_seconds(discard_duration);
         LOCUS_LOG_WARN_STREAM(logger_,
-          "Discarding UAM scan data for " << params_.discard_startup_data_s << " seconds after startup/reconnect.");
+          "Discarding UAM scan data for " << discard_duration << " seconds after startup/reconnect.");
       }
       else
       {
@@ -399,7 +411,7 @@ bool UamROS::configure()
     }
 
     // Start streaming
-    lidar_.startStreaming(params_.use_intensity, params_.use_multi_echo);
+    lidar_.startStreaming(params->use_intensity, params->use_multi_echo);
     configure_attempts_ = 0;
     configured_ = true;
   }
@@ -408,7 +420,7 @@ bool UamROS::configure()
     LOCUS_LOG_ERROR_STREAM(logger_, "Error while configuring the lidar: " << e.what());
     lidar_.disconnect();
     configure_attempts_++;
-    if (configure_attempts_ > static_cast<uint32_t>(params_.configure_attempts))
+    if (configure_attempts_ > static_cast<uint32_t>(std::atomic_load(&params_)->configure_attempts))
     {
       LOCUS_LOG_WARN_STREAM(
         logger_, "Could not configure lidar after " << configure_attempts_ << " attempts. Triggering hard reset");
@@ -424,6 +436,7 @@ bool UamROS::configure()
 
 void UamROS::publishPointsInArea(const std::vector<std::pair<size_t, float>>& ranges, const rclcpp::Time& stamp)
   {
+    const auto params = std::atomic_load(&params_);
     auto getLut = [](const ScanParameters& scan_params)
     {
       LaserScanCachedLookup lut;
@@ -483,7 +496,7 @@ void UamROS::publishPointsInArea(const std::vector<std::pair<size_t, float>>& ra
     const LaserScanCachedLookup& lut = points_in_area_lut_;
     if (points_in_area_cloud_.fields.empty())
     {
-      points_in_area_cloud_ = buildCloudStaticFields(params_.frame_id);
+      points_in_area_cloud_ = buildCloudStaticFields(params->frame_id);
     }
     sensor_msgs::msg::PointCloud2& cloud_out = points_in_area_cloud_;
     cloud_out.header.stamp = stamp;
@@ -493,7 +506,7 @@ void UamROS::publishPointsInArea(const std::vector<std::pair<size_t, float>>& ra
     modifier.resize(ranges.size());
 
     // Get the marker
-    auto marker = getRayMarker(params_.frame_id, params_.frame_id);
+    auto marker = getRayMarker(params->frame_id, params->frame_id);
     marker.header.stamp = stamp;
     marker.points.reserve(ranges.size() * 2);
 
@@ -578,6 +591,7 @@ void UamROS::updateStatus(const protocol::sensing_data::SensingDataHeader& sensi
 
 void UamROS::readSafetyAreas()
 {
+  const auto params = std::atomic_load(&params_);
   // Areas already read
   if (!safety_areas_.empty())
     return;
@@ -585,10 +599,10 @@ void UamROS::readSafetyAreas()
   LOCUS_LOG_INFO_STREAM(logger_, "Going to read Laser Safety areas");
 
   const std::shared_ptr<const ScanParameters> scan_params = getScanParams();
-  auto toSafetyArea = [this, scan_params](const protocol::YRCommandReply& yr) -> ScanWithCRC
+  auto toSafetyArea = [params, scan_params](const protocol::YRCommandReply& yr) -> ScanWithCRC
   {
     sensor_msgs::msg::LaserScan msg;
-    msg.header.frame_id = params_.frame_id;
+    msg.header.frame_id = params->frame_id;
     msg.angle_min = scan_params->getAngleMinLimit();
     msg.angle_max = scan_params->getAngleMaxLimit();
     msg.angle_increment = scan_params->getAngleIncrement();
@@ -628,7 +642,7 @@ void UamROS::readSafetyAreas()
   // We got the complete list of areas, swap
   std::swap(cached_areas, safety_areas_);
   LOCUS_LOG_INFO_STREAM(logger_, "Done reading Laser Safety areas.");
-  if (params_.log_safety_areas_crc)
+  if (params->log_safety_areas_crc)
   {
     std::string area_crc_array = "";
     for (const auto& [area_number, area] : safety_areas_)
