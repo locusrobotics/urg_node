@@ -22,7 +22,7 @@ urg_node_parameters:
     description: "Serial baud rate"
     read_only: true
     validation:
-      bounds<>: [1, 2147483647]
+      bounds<>: [9600, 1000000]
   calibrate_time:
     type: bool
     default_value: false
@@ -48,7 +48,7 @@ urg_node_parameters:
     default_value: 4
     description: "Number of scan errors tolerated before reconnecting"
     validation:
-      bounds<>: [0, 2147483647]
+      bounds<>: [0, 100]
   diagnostics_tolerance:
     type: double
     default_value: 0.05
@@ -62,7 +62,7 @@ urg_node_parameters:
     description: "Window size for scan frequency diagnostics"
     read_only: true
     validation:
-      bounds<>: [1.0, 2147483647.0]
+      bounds<>: [1.0, 300.0]
   diagnostics_update_period:
     type: double
     default_value: 1.0

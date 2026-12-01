@@ -49,23 +49,20 @@ uam_driver_parameters:
     description: "Interval between configuration attempts in seconds"
     read_only: true
     validation:
-      gt_eq<>: [0.0]
-      lt_eq<>: [9223372035.0]
+      bounds<>: [0.5, 60.0]
   scan_timeout:
     type: double
     default_value: 5.0
     description: "Time without scan sectors before reconnecting, in seconds"
     read_only: true
     validation:
-      gt_eq<>: [0.0]
-      lt_eq<>: [9223372035.0]
+      bounds<>: [0.5, 60.0]
   lidar_power_cycle_interval:
     type: double
     default_value: 30.0
     description: "Minimum interval between lidar power cycles in seconds"
     validation:
-      gt_eq<>: [0.0]
-      lt_eq<>: [9223372035.0]
+      bounds<>: [1.0, 3600.0]
   topic:
     type: string
     default_value: "scan"
@@ -113,8 +110,7 @@ uam_driver_parameters:
     default_value: 0.0
     description: "Time to discard scan data after connecting, in seconds"
     validation:
-      gt_eq<>: [0.0]
-      lt_eq<>: [9223372035.0]
+      bounds<>: [0.0, 60.0]
   reference_safety_area_type:
     type: int
     default_value: -1
@@ -127,7 +123,7 @@ uam_driver_parameters:
     default_value: 3
     description: "Failed configuration attempts tolerated before a hard reset"
     validation:
-      bounds<>: [0, 2147483647]
+      bounds<>: [0, 100]
   command_reply_timeout:
     type: double
     default_value: 10.0
