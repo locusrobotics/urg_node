@@ -78,6 +78,22 @@ void UrgNode::initSetup()
   publish_intensity_ = params->publish_intensity;
   publish_multiecho_ = params->publish_multiecho;
 
+  if (params->ip_address.empty() && params->serial_port.empty())
+  {
+    LOCUS_LOG_FATAL(logger_, "Either ip_address or serial_port must be configured.");
+    throw std::runtime_error("either ip_address or serial_port must be configured");
+  }
+  if (params->ip_address.empty())
+  {
+    LOCUS_LOG_INFO_STREAM(logger_,
+      "Using serial connection on " << params->serial_port << " at " << params->serial_baud << " baud");
+  }
+  else
+  {
+    LOCUS_LOG_INFO_STREAM(logger_,
+      "Using Ethernet connection to " << params->ip_address << ":" << params->ip_port);
+  }
+
   // Set up publishers and diagnostics updaters, we only need one
   if (publish_multiecho_)
   {
