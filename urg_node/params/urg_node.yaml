@@ -1,0 +1,110 @@
+urg_node_parameters:
+  ip_address:
+    type: string
+    default_value: ""
+    description: "Sensor IP address; empty selects the serial connection"
+    read_only: true
+  ip_port:
+    type: int
+    default_value: 10940
+    description: "Sensor TCP port"
+    read_only: true
+    validation:
+      bounds<>: [1, 65535]
+  serial_port:
+    type: string
+    default_value: "/dev/ttyACM0"
+    description: "Serial device path"
+    read_only: true
+  serial_baud:
+    type: int
+    default_value: 115200
+    description: "Serial baud rate"
+    read_only: true
+    validation:
+      bounds<>: [1, 2147483647]
+  calibrate_time:
+    type: bool
+    default_value: false
+    description: "Calibrate the sensor time offset on connection"
+    read_only: true
+  synchronize_time:
+    type: bool
+    default_value: false
+    description: "Synchronize scan timestamps with the sensor clock"
+    read_only: true
+  publish_intensity:
+    type: bool
+    default_value: true
+    description: "Publish intensity when supported by the sensor"
+    read_only: true
+  publish_multiecho:
+    type: bool
+    default_value: false
+    description: "Publish multiple echoes when supported by the sensor"
+    read_only: true
+  error_limit:
+    type: int
+    default_value: 4
+    description: "Number of scan errors tolerated before reconnecting"
+    read_only: true
+    validation:
+      bounds<>: [0, 2147483647]
+  diagnostics_tolerance:
+    type: double
+    default_value: 0.05
+    description: "Tolerance for scan frequency diagnostics"
+    read_only: true
+    validation:
+      gt_eq<>: [0.0]
+  diagnostics_window_time:
+    type: double
+    default_value: 5.0
+    description: "Window size for scan frequency diagnostics"
+    read_only: true
+    validation:
+      bounds<>: [1.0, 2147483647.0]
+  get_detailed_status:
+    type: bool
+    default_value: false
+    description: "Request detailed sensor status"
+    read_only: true
+  frame_id:
+    type: string
+    default_value: "laser"
+    description: "Frame ID of published scans"
+    read_only: true
+  time_offset:
+    type: double
+    default_value: 0.0
+    description: "Offset added to scan timestamps in seconds"
+    read_only: true
+  range_offset:
+    type: double
+    default_value: 0.0
+    description: "Offset added to ranges in meters"
+    read_only: true
+  angle_min:
+    type: double
+    default_value: -3.141592
+    description: "First scan angle in radians, clamped to sensor limits"
+    read_only: true
+  angle_max:
+    type: double
+    default_value: 3.141592
+    description: "Last scan angle in radians, clamped to sensor limits"
+    read_only: true
+  cluster:
+    type: int
+    default_value: 1
+    description: "Number of adjacent range measurements to cluster"
+    read_only: true
+    validation:
+      bounds<>: [0, 99]
+  skip:
+    type: int
+    default_value: 0
+    description: "Number of scans to skip between published scans"
+    read_only: true
+    validation:
+      bounds<>: [0, 9]

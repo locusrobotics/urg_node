@@ -56,6 +56,12 @@
 
 #include <locus_cpp/ros_util.hpp>
 
+namespace urg_node_parameters
+{
+class ParamListener;
+struct Params;
+}
+
 namespace urg_node
 {
 class UrgNode : public rclcpp::Node
@@ -124,33 +130,10 @@ private:
   bool close_diagnostics_;
   std::atomic_bool close_scan_;
 
-  int ip_port_;
-  std::string ip_address_;
-  std::string serial_port_;
-  int serial_baud_;
-  bool calibrate_time_;
-  bool synchronize_time_;
+  std::shared_ptr<urg_node_parameters::ParamListener> param_listener_;
+  std::unique_ptr<const urg_node_parameters::Params> params_;
   bool publish_intensity_;
   bool publish_multiecho_;
-  int error_limit_;
-  double diagnostics_tolerance_;
-  double diagnostics_window_time_;
-  bool detailed_status_;
-
-  /** The laser output frame_id. */
-  std::string frame_id_;
-  /** A manually calibrated offset (in seconds) added to the timestamp before publication. */
-  double time_offset_;
-  /** Adjustment, in meters, for ranges returned at all angles. */
-  float range_offset_;
-  /** Controls the angle of the first range measurement, in radians. */
-  double angle_min_;
-  /** Controls the angle of the last range measurement, in radians. */
-  double angle_max_;
-  /** Number of adjacent range measurements to cluster into a single reading. */
-  int cluster_;
-  /** Number of input messages to skip between each output message. */
-  int skip_;
 
   std::atomic_bool service_yield_;
 

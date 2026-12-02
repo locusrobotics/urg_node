@@ -32,6 +32,7 @@
  */
 
 #include "urg_node/urg_node_driver.hpp"
+#include "urg_node/urg_node_parameters.hpp"
 
 #include <memory>
 #include <sstream>
@@ -51,25 +52,8 @@ UrgNode::UrgNode(const rclcpp::NodeOptions & node_options)
   freq_min_(0.0),
   close_diagnostics_(true),
   close_scan_(true),
-  ip_port_(10940),
-  ip_address_(""),
-  serial_port_("/dev/ttyACM0"),
-  serial_baud_(115200),
-  calibrate_time_(false),
-  synchronize_time_(false),
-  publish_intensity_(true),
+  publish_intensity_(false),
   publish_multiecho_(false),
-  error_limit_(4),
-  diagnostics_tolerance_(0.05),
-  diagnostics_window_time_(5.0),
-  detailed_status_(false),
-  frame_id_("laser"),
-  time_offset_(0.0),
-  range_offset_(0.0f),
-  angle_min_(-3.141592),
-  angle_max_(3.141592),
-  cluster_(1),
-  skip_(0),
   service_yield_(false),
   logger_(this->get_logger())
 {
@@ -81,30 +65,11 @@ void UrgNode::initSetup()
   device_status_.detailed_status.error_code = 0;
   device_status_.detailed_status.lockout_state = false;
 
-  // TODO(ihadzic): replace parameter handling with utilities from PikNik
-  //                generate_parameter_library
-  ip_address_ = this->declare_parameter<std::string>("ip_address", ip_address_);
-  ip_port_ = this->declare_parameter<int>("ip_port", ip_port_);
-  serial_port_ = this->declare_parameter<std::string>("serial_port", serial_port_);
-  serial_baud_ = this->declare_parameter<int>("serial_baud", serial_baud_);
-  calibrate_time_ = this->declare_parameter<bool>("calibrate_time", calibrate_time_);
-  synchronize_time_ = this->declare_parameter<bool>("synchronize_time", synchronize_time_);
-  publish_intensity_ = this->declare_parameter<bool>("publish_intensity", publish_intensity_);
-  publish_multiecho_ = this->declare_parameter<bool>("publish_multiecho", publish_multiecho_);
-  error_limit_ = this->declare_parameter<int>("error_limit", error_limit_);
-  diagnostics_tolerance_ = this->declare_parameter<double>(
-    "diagnostics_tolerance", diagnostics_tolerance_);
-  diagnostics_window_time_ = this->declare_parameter<double>(
-    "diagnostics_window_time", diagnostics_window_time_);
-  detailed_status_ = this->declare_parameter<bool>("get_detailed_status", detailed_status_);
-  frame_id_ = this->declare_parameter<std::string>("frame_id", frame_id_);
-  time_offset_ = this->declare_parameter<double>("time_offset", time_offset_);
-  range_offset_ = static_cast<float>(
-    this->declare_parameter<double>("range_offset", static_cast<double>(range_offset_)));
-  angle_min_ = this->declare_parameter<double>("angle_min", angle_min_);
-  angle_max_ = this->declare_parameter<double>("angle_max", angle_max_);
-  cluster_ = this->declare_parameter<int>("cluster", cluster_);
-  skip_ = this->declare_parameter<int>("skip", skip_);
+  param_listener_ = std::make_shared<urg_node_parameters::ParamListener>(
+    this->get_node_parameters_interface(), this->get_logger());
+  params_ = std::make_unique<const urg_node_parameters::Params>(param_listener_->get_params());
+  publish_intensity_ = params_->publish_intensity;
+  publish_multiecho_ = params_->publish_multiecho;
 
   // Set up publishers and diagnostics updaters, we only need one
   if (publish_multiecho_)
@@ -160,7 +125,7 @@ bool UrgNode::updateStatus()
   if (urg_)
   {
     device_status_.status_str = urg_->getSensorStatus();
-    if (detailed_status_)
+    if (params_->get_detailed_status)
     {
       if (urg_->getAR00Status(device_status_.detailed_status))
       {
@@ -330,17 +295,17 @@ bool UrgNode::connect()
   try
   {
     urg_.reset();  // Clear any previous connections();
-    if (!ip_address_.empty())
+    if (!params_->ip_address.empty())
     {
-      EthernetConnection connection{ip_address_, ip_port_};
+      EthernetConnection connection{params_->ip_address, static_cast<int>(params_->ip_port)};
       urg_ = std::make_unique<urg_node::URGCWrapper>(
-        connection, publish_intensity_, publish_multiecho_, synchronize_time_, this->get_logger());
+        connection, publish_intensity_, publish_multiecho_, params_->synchronize_time, this->get_logger());
     }
     else
     {
-      SerialConnection connection{serial_port_, serial_baud_};
+      SerialConnection connection{params_->serial_port, static_cast<int>(params_->serial_baud)};
       urg_ = std::make_unique<urg_node::URGCWrapper>(
-        connection, publish_intensity_, publish_multiecho_, synchronize_time_, this->get_logger());
+        connection, publish_intensity_, publish_multiecho_, params_->synchronize_time, this->get_logger());
     }
 
     std::stringstream ss;
@@ -349,7 +314,7 @@ bool UrgNode::connect()
     {
       ss << " multiecho";
     }
-    if (!ip_address_.empty())
+    if (!params_->ip_address.empty())
     {
       ss << " network";
     }
@@ -375,30 +340,27 @@ bool UrgNode::connect()
 
     diagnostic_updater_.setHardwareID(urg_->getDeviceID());
 
-    // Configure initial properties. Dynamic reconfiguration (being able to
-    // change these at runtime) is not implemented yet; see initSetup().
-
     // The publish frequency changes based on the number of skipped scans.
     // Update accordingly here.
-    freq_min_ = 1.0 / (urg_->getScanPeriod() * (skip_ + 1));
+    freq_min_ = 1.0 / (urg_->getScanPeriod() * (params_->skip + 1));
 
     // clamp angle min and max to device limits
     const double min_angle = urg_->getAngleMinLimit();
     const double max_angle = urg_->getAngleMaxLimit();
-    angle_min_ = angle_min_ < min_angle ? min_angle :
-       (angle_min_ > max_angle ? max_angle : angle_min_);
-    angle_max_ = angle_max_ < min_angle ? min_angle :
-      (angle_max_ > max_angle ? max_angle : angle_max_);
-    if (!urg_->setAngleLimitsAndCluster(angle_min_, angle_max_, cluster_))
+    double angle_min = params_->angle_min < min_angle ? min_angle :
+      (params_->angle_min > max_angle ? max_angle : params_->angle_min);
+    double angle_max = params_->angle_max < min_angle ? min_angle :
+      (params_->angle_max > max_angle ? max_angle : params_->angle_max);
+    if (!urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params_->cluster)))
     {
       LOCUS_LOG_ERROR_THROTTLE(logger_, 10.0, "Failed to set angle limits and cluster");
       return false;
     }
-    urg_->setAngleLimitsAndCluster(angle_min_, angle_max_, cluster_);
-    urg_->setSkip(skip_);
-    urg_->setFrameId(frame_id_);
-    urg_->setUserLatency(time_offset_);
-    urg_->setRangeOffset(range_offset_);
+    urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params_->cluster));
+    urg_->setSkip(static_cast<int>(params_->skip));
+    urg_->setFrameId(params_->frame_id);
+    urg_->setUserLatency(params_->time_offset);
+    urg_->setRangeOffset(static_cast<float>(params_->range_offset));
 
     return true;
   }
@@ -431,7 +393,7 @@ void UrgNode::scanThread()
       }
     }
 
-    if (calibrate_time_)
+    if (params_->calibrate_time)
     {
       calibrate_time_offset();
     }
@@ -524,7 +486,7 @@ void UrgNode::scanThread()
       }
 
       // Reestablish conneciton if things seem to have gone wrong.
-      if (error_count_ > error_limit_)
+      if (error_count_ > params_->error_limit)
       {
         LOCUS_LOG_ERROR_THROTTLE(logger_, 10.0, "Error count exceeded limit, reconnecting.");
         urg_.reset();
@@ -562,14 +524,16 @@ void UrgNode::run()
     echoes_freq_ = std::make_unique<diagnostic_updater::HeaderlessTopicDiagnostic>(
       "Laser Echoes",
       diagnostic_updater_,
-      FrequencyStatusParam(&freq_min_, &freq_min_, diagnostics_tolerance_, diagnostics_window_time_));
+      FrequencyStatusParam(
+        &freq_min_, &freq_min_, params_->diagnostics_tolerance, params_->diagnostics_window_time));
   }
   else
   {
     laser_freq_ = std::make_unique<diagnostic_updater::HeaderlessTopicDiagnostic>(
       "Laser Scan",
       diagnostic_updater_,
-      FrequencyStatusParam(&freq_min_, &freq_min_, diagnostics_tolerance_, diagnostics_window_time_));
+      FrequencyStatusParam(
+        &freq_min_, &freq_min_, params_->diagnostics_tolerance, params_->diagnostics_window_time));
   }
 
   // Now that we are setup, kick off diagnostics.

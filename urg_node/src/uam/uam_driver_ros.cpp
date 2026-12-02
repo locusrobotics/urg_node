@@ -33,6 +33,7 @@
  *********************************************************************/
 
 #include <uam/uam_driver_ros.hpp>
+#include <urg_node/uam_driver_parameters.hpp>
 #include <geometry_msgs/msg/point.hpp>
 #include <sensor_msgs/msg/point_cloud2.hpp>
 #include <sensor_msgs/point_cloud2_iterator.hpp>
@@ -55,7 +56,9 @@ UamROS::UamROS(const rclcpp::NodeOptions & node_options) :
   configured_(false),
   configure_attempts_(0),
   lidar_(this->get_logger()),
-  params_(UamROSParams::loadFromROS(this)),
+  param_listener_(std::make_shared<uam_driver_parameters::ParamListener>(
+    this->get_node_parameters_interface(), this->get_logger())),
+  params_(UamROSParams::fromParams(param_listener_->get_params(), this->get_logger())),
   scan_stamp_(0, 0, RCL_ROS_TIME),
   configured_stamp_(0, 0, RCL_ROS_TIME),
   discard_data_until_(0, 0, RCL_ROS_TIME),

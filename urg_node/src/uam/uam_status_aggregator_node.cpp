@@ -33,6 +33,7 @@
  *********************************************************************/
 
 #include <rclcpp/rclcpp.hpp>
+#include <urg_node/uam_status_aggregator_parameters.hpp>
 #include <urg_node_msgs/msg/status_array.hpp>
 
 #include <locus_cpp/ros_util.hpp>
@@ -44,23 +45,6 @@
 
 namespace uam
 {
-/**
- * @brief Status aggregator params
- */
-struct StatusAggregatorParams
-{
-  static StatusAggregatorParams loadFromROS(rclcpp::Node* node)
-  {
-    StatusAggregatorParams params;
-    params.status_topics =
-      node->declare_parameter<std::vector<std::string>>("status_topics", params.status_topics);
-    params.publish_on_change = node->declare_parameter<bool>("publish_on_change", params.publish_on_change);
-    return params;
-  }
-  std::vector<std::string> status_topics {};
-  bool publish_on_change { false };
-};
-
 /**
  * @brief Equality comparison for Status messages, used to detect changes when
  * publish_on_change is enabled. urg_node_msgs::msg::Status does not define
@@ -87,7 +71,9 @@ public:
    */
   explicit StatusAggregator(const rclcpp::NodeOptions& node_options = rclcpp::NodeOptions()) :
     Node("uam_status_aggregator_node", node_options),
-    params_(StatusAggregatorParams::loadFromROS(this)),
+    param_listener_(std::make_shared<uam_status_aggregator_parameters::ParamListener>(
+      this->get_node_parameters_interface(), this->get_logger())),
+    params_(param_listener_->get_params()),
     logger_(this->get_logger())
   {
     auto isTopicNameInvalid = [this](const std::string& topic_name) -> bool
@@ -110,11 +96,12 @@ public:
     };
 
     // Check for invalid topics
-    params_.status_topics.erase(
-      std::remove_if(params_.status_topics.begin(), params_.status_topics.end(), isTopicNameInvalid),
-      params_.status_topics.end());
+    auto status_topics = params_.status_topics;
+    status_topics.erase(
+      std::remove_if(status_topics.begin(), status_topics.end(), isTopicNameInvalid),
+      status_topics.end());
 
-    if (params_.status_topics.empty())
+    if (status_topics.empty())
     {
       LOCUS_LOG_ERROR_STREAM(logger_, "No valid status topic(s) found.");
       return;
@@ -123,12 +110,12 @@ public:
     output_status_publisher_ =
       this->create_publisher<urg_node_msgs::msg::StatusArray>("lidar_sensors_status", rclcpp::QoS(10).transient_local());
 
-    output_status_.status.resize(params_.status_topics.size());
+    output_status_.status.resize(status_topics.size());
 
     // Setup subscriber
-    for (size_t topic_idx = 0; topic_idx < params_.status_topics.size(); topic_idx++)
+    for (size_t topic_idx = 0; topic_idx < status_topics.size(); topic_idx++)
     {
-      const auto& topic = params_.status_topics.at(topic_idx);
+      const auto& topic = status_topics.at(topic_idx);
       status_subscribers_.push_back(this->create_subscription<urg_node_msgs::msg::Status>(
         topic,
         rclcpp::QoS(1).transient_local(),
@@ -167,7 +154,8 @@ private:
   /**
    * @brief Node parameters
    */
-  StatusAggregatorParams params_;
+  std::shared_ptr<uam_status_aggregator_parameters::ParamListener> param_listener_;
+  uam_status_aggregator_parameters::Params params_;
 
   /**
    * @brief Ouptut combined status

@@ -1,0 +1,11 @@
+uam_status_aggregator_parameters:
+  status_topics:
+    type: string_array
+    default_value: []
+    description: "Lidar status topics to aggregate"
+    read_only: true
+  publish_on_change:
+    type: bool
+    default_value: false
+    description: "Only publish when a lidar status changes"
+    read_only: true
