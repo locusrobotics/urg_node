@@ -86,6 +86,7 @@ public:
 private:
   void initSetup();
   bool connect();
+  void applyScanParameters(const urg_node_parameters::Params& params);
   void calibrate_time_offset();
   void updateDiagnostics();
   void populateDiagnosticsStatus(diagnostic_updater::DiagnosticStatusWrapper &stat);
@@ -127,11 +128,12 @@ private:
 
   int error_count_;
   double freq_min_;
+  std::atomic<double> user_time_offset_{0.0};
   bool close_diagnostics_;
   std::atomic_bool close_scan_;
 
   std::shared_ptr<urg_node_parameters::ParamListener> param_listener_;
-  std::unique_ptr<const urg_node_parameters::Params> params_;
+  std::shared_ptr<const urg_node_parameters::Params> params_;
   bool publish_intensity_;
   bool publish_multiecho_;
 

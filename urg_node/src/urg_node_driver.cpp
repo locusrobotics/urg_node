@@ -34,9 +34,11 @@
 #include "urg_node/urg_node_driver.hpp"
 #include "urg_node/urg_node_parameters.hpp"
 
+#include <atomic>
 #include <memory>
 #include <sstream>
 #include <string>
+#include <utility>
 #include <vector>
 
 namespace urg_node
@@ -67,9 +69,14 @@ void UrgNode::initSetup()
 
   param_listener_ = std::make_shared<urg_node_parameters::ParamListener>(
     this->get_node_parameters_interface(), this->get_logger());
-  params_ = std::make_unique<const urg_node_parameters::Params>(param_listener_->get_params());
-  publish_intensity_ = params_->publish_intensity;
-  publish_multiecho_ = params_->publish_multiecho;
+  const auto params = std::make_shared<const urg_node_parameters::Params>(param_listener_->get_params());
+  params_ = params;
+  param_listener_->setUserCallback([this](const urg_node_parameters::Params& updated_params) {
+    std::atomic_store(
+      &params_, std::make_shared<const urg_node_parameters::Params>(updated_params));
+  });
+  publish_intensity_ = params->publish_intensity;
+  publish_multiecho_ = params->publish_multiecho;
 
   // Set up publishers and diagnostics updaters, we only need one
   if (publish_multiecho_)
@@ -125,7 +132,7 @@ bool UrgNode::updateStatus()
   if (urg_)
   {
     device_status_.status_str = urg_->getSensorStatus();
-    if (params_->get_detailed_status)
+    if (std::atomic_load(&params_)->get_detailed_status)
     {
       if (urg_->getAR00Status(device_status_.detailed_status))
       {
@@ -218,10 +225,12 @@ void UrgNode::calibrate_time_offset()
 // Diagnostics update task to be run in a thread.
 void UrgNode::updateDiagnostics()
 {
+  const auto period =
+    std::chrono::duration<double>(std::atomic_load(&params_)->diagnostics_update_period);
   while (!close_diagnostics_)
   {
     diagnostic_updater_.force_update();
-    std::this_thread::sleep_for(std::chrono::milliseconds(1000));
+    std::this_thread::sleep_for(period);
   }
 }
 
@@ -276,7 +285,7 @@ void UrgNode::populateDiagnosticsStatus(diagnostic_updater::DiagnosticStatusWrap
   stat.add("Protocol Version", device_status_.protocol_version);
   stat.add("Device ID", device_status_.device_id);
   stat.add("Computed Latency", urg_->getComputedLatency().seconds());
-  stat.add("User Time Offset", urg_->getUserTimeOffset().seconds());
+  stat.add("User Time Offset", user_time_offset_.load());
 
   // Things not explicitly required by REP-0138, but still interesting.
   stat.add("Device Status", device_status_.status_str);
@@ -291,21 +300,22 @@ bool UrgNode::connect()
   // Don't let external access to retrieve
   // status during the connection process.
   std::unique_lock<std::mutex> lock(lidar_mutex_);
+  const auto params = std::atomic_load(&params_);
 
   try
   {
     urg_.reset();  // Clear any previous connections();
-    if (!params_->ip_address.empty())
+    if (!params->ip_address.empty())
     {
-      EthernetConnection connection{params_->ip_address, static_cast<int>(params_->ip_port)};
+      EthernetConnection connection{params->ip_address, static_cast<int>(params->ip_port)};
       urg_ = std::make_unique<urg_node::URGCWrapper>(
-        connection, publish_intensity_, publish_multiecho_, params_->synchronize_time, this->get_logger());
+        connection, publish_intensity_, publish_multiecho_, params->synchronize_time, this->get_logger());
     }
     else
     {
-      SerialConnection connection{params_->serial_port, static_cast<int>(params_->serial_baud)};
+      SerialConnection connection{params->serial_port, static_cast<int>(params->serial_baud)};
       urg_ = std::make_unique<urg_node::URGCWrapper>(
-        connection, publish_intensity_, publish_multiecho_, params_->synchronize_time, this->get_logger());
+        connection, publish_intensity_, publish_multiecho_, params->synchronize_time, this->get_logger());
     }
 
     std::stringstream ss;
@@ -314,7 +324,7 @@ bool UrgNode::connect()
     {
       ss << " multiecho";
     }
-    if (!params_->ip_address.empty())
+    if (!params->ip_address.empty())
     {
       ss << " network";
     }
@@ -342,25 +352,23 @@ bool UrgNode::connect()
 
     // The publish frequency changes based on the number of skipped scans.
     // Update accordingly here.
-    freq_min_ = 1.0 / (urg_->getScanPeriod() * (params_->skip + 1));
+    freq_min_ = 1.0 / (urg_->getScanPeriod() * (params->skip + 1));
 
     // clamp angle min and max to device limits
     const double min_angle = urg_->getAngleMinLimit();
     const double max_angle = urg_->getAngleMaxLimit();
-    double angle_min = params_->angle_min < min_angle ? min_angle :
-      (params_->angle_min > max_angle ? max_angle : params_->angle_min);
-    double angle_max = params_->angle_max < min_angle ? min_angle :
-      (params_->angle_max > max_angle ? max_angle : params_->angle_max);
-    if (!urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params_->cluster)))
+    double angle_min = params->angle_min < min_angle ? min_angle :
+      (params->angle_min > max_angle ? max_angle : params->angle_min);
+    double angle_max = params->angle_max < min_angle ? min_angle :
+      (params->angle_max > max_angle ? max_angle : params->angle_max);
+    if (!urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params->cluster)))
     {
       LOCUS_LOG_ERROR_THROTTLE(logger_, 10.0, "Failed to set angle limits and cluster");
       return false;
     }
-    urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params_->cluster));
-    urg_->setSkip(static_cast<int>(params_->skip));
-    urg_->setFrameId(params_->frame_id);
-    urg_->setUserLatency(params_->time_offset);
-    urg_->setRangeOffset(static_cast<float>(params_->range_offset));
+    urg_->setAngleLimitsAndCluster(angle_min, angle_max, static_cast<int>(params->cluster));
+    urg_->setSkip(static_cast<int>(params->skip));
+    applyScanParameters(*std::atomic_load(&params_));
 
     return true;
   }
@@ -380,8 +388,18 @@ bool UrgNode::connect()
   return false;
 }
 
+void UrgNode::applyScanParameters(const urg_node_parameters::Params& params)
+{
+  urg_->setFrameId(params.frame_id);
+  urg_->setUserLatency(params.time_offset);
+  user_time_offset_.store(urg_->getUserTimeOffset().seconds());
+  urg_->setRangeOffset(static_cast<float>(params.range_offset));
+}
+
 void UrgNode::scanThread()
 {
+  const bool calibrate_time = std::atomic_load(&params_)->calibrate_time;
+  std::shared_ptr<const urg_node_parameters::Params> scan_params;
   while (!close_scan_)
   {
     if (!urg_)
@@ -393,7 +411,7 @@ void UrgNode::scanThread()
       }
     }
 
-    if (params_->calibrate_time)
+    if (calibrate_time)
     {
       calibrate_time_offset();
     }
@@ -442,6 +460,12 @@ void UrgNode::scanThread()
       try
       {
         std::unique_lock<std::mutex> lock(lidar_mutex_);
+        auto current_params = std::atomic_load(&params_);
+        if (scan_params != current_params)
+        {
+          applyScanParameters(*current_params);
+          scan_params = std::move(current_params);
+        }
         if (publish_multiecho_)
         {
           sensor_msgs::msg::MultiEchoLaserScan msg;
@@ -486,7 +510,7 @@ void UrgNode::scanThread()
       }
 
       // Reestablish conneciton if things seem to have gone wrong.
-      if (error_count_ > params_->error_limit)
+      if (error_count_ > std::atomic_load(&params_)->error_limit)
       {
         LOCUS_LOG_ERROR_THROTTLE(logger_, 10.0, "Error count exceeded limit, reconnecting.");
         urg_.reset();
@@ -509,6 +533,7 @@ bool UrgNode::sensorStatusOk(const std::string& status) const
 
 void UrgNode::run()
 {
+  const auto params = std::atomic_load(&params_);
   // Setup initial connection
   connect();
 
@@ -525,7 +550,7 @@ void UrgNode::run()
       "Laser Echoes",
       diagnostic_updater_,
       FrequencyStatusParam(
-        &freq_min_, &freq_min_, params_->diagnostics_tolerance, params_->diagnostics_window_time));
+        &freq_min_, &freq_min_, params->diagnostics_tolerance, params->diagnostics_window_time));
   }
   else
   {
@@ -533,7 +558,7 @@ void UrgNode::run()
       "Laser Scan",
       diagnostic_updater_,
       FrequencyStatusParam(
-        &freq_min_, &freq_min_, params_->diagnostics_tolerance, params_->diagnostics_window_time));
+        &freq_min_, &freq_min_, params->diagnostics_tolerance, params->diagnostics_window_time));
   }
 
   // Now that we are setup, kick off diagnostics.

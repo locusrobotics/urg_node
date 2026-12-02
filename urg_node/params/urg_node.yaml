@@ -22,7 +22,7 @@ urg_node_parameters:
     description: "Serial baud rate"
     read_only: true
     validation:
-      bounds<>: [1, 2147483647]
+      bounds<>: [9600, 1000000]
   calibrate_time:
     type: bool
     default_value: false
@@ -47,9 +47,8 @@ urg_node_parameters:
     type: int
     default_value: 4
     description: "Number of scan errors tolerated before reconnecting"
-    read_only: true
     validation:
-      bounds<>: [0, 2147483647]
+      bounds<>: [0, 100]
   diagnostics_tolerance:
     type: double
     default_value: 0.05
@@ -63,27 +62,36 @@ urg_node_parameters:
     description: "Window size for scan frequency diagnostics"
     read_only: true
     validation:
-      bounds<>: [1.0, 2147483647.0]
+      bounds<>: [1.0, 300.0]
+  diagnostics_update_period:
+    type: double
+    default_value: 1.0
+    description: "Interval between diagnostics updates in seconds"
+    read_only: true
+    validation:
+      bounds<>: [0.1, 60.0]
   get_detailed_status:
     type: bool
     default_value: false
     description: "Request detailed sensor status"
-    read_only: true
   frame_id:
     type: string
     default_value: "laser"
     description: "Frame ID of published scans"
-    read_only: true
   time_offset:
     type: double
     default_value: 0.0
     description: "Offset added to scan timestamps in seconds"
-    read_only: true
+    validation:
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   range_offset:
     type: double
     default_value: 0.0
     description: "Offset added to ranges in meters"
-    read_only: true
+    validation:
+      gt_eq<>: [-5.0]
+      lt_eq<>: [5.0]
   angle_min:
     type: double
     default_value: -3.141592

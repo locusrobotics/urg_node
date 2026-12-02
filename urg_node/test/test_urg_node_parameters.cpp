@@ -35,6 +35,7 @@
 #include <gtest/gtest.h>
 
 #include <cstdint>
+#include <limits>
 #include <memory>
 #include <string>
 #include <vector>
@@ -72,13 +73,78 @@ TEST_F(UrgNodeParametersTest, DefaultsAndReadOnly)
 
   const std::vector<std::string> names = {
     "ip_address", "ip_port", "serial_port", "serial_baud", "calibrate_time",
-    "synchronize_time", "publish_intensity", "publish_multiecho", "error_limit",
-    "diagnostics_tolerance", "diagnostics_window_time", "get_detailed_status",
-    "frame_id", "time_offset", "range_offset", "angle_min", "angle_max", "cluster", "skip"
+    "synchronize_time", "publish_intensity", "publish_multiecho",
+    "diagnostics_tolerance", "diagnostics_window_time",
+    "angle_min", "angle_max", "cluster", "skip"
   };
   for (const auto & name : names) {
     EXPECT_TRUE(node->describe_parameter(name).read_only) << name;
     EXPECT_FALSE(node->set_parameter(node->get_parameter(name)).successful) << name;
+  }
+}
+
+TEST_F(UrgNodeParametersTest, DynamicParametersInvokeCallback)
+{
+  auto node = std::make_shared<rclcpp::Node>("urg_parameter_updates");
+  urg_node_parameters::ParamListener listener(node);
+  auto updated = listener.get_params();
+  int callback_count = 0;
+  listener.setUserCallback([&](const auto & params) {
+    updated = params;
+    ++callback_count;
+  });
+
+  const std::vector<std::string> names = {
+    "error_limit", "get_detailed_status", "frame_id", "time_offset", "range_offset"
+  };
+  for (const auto & name : names) {
+    EXPECT_FALSE(node->describe_parameter(name).read_only) << name;
+  }
+
+  const auto result = node->set_parameters_atomically({
+    rclcpp::Parameter("error_limit", 2),
+    rclcpp::Parameter("get_detailed_status", true),
+    rclcpp::Parameter("frame_id", "updated_laser"),
+    rclcpp::Parameter("time_offset", -0.5),
+    rclcpp::Parameter("range_offset", 0.1)
+  });
+  ASSERT_TRUE(result.successful) << result.reason;
+  EXPECT_EQ(callback_count, 1);
+  EXPECT_EQ(updated.error_limit, 2);
+  EXPECT_TRUE(updated.get_detailed_status);
+  EXPECT_EQ(updated.frame_id, "updated_laser");
+  EXPECT_DOUBLE_EQ(updated.time_offset, -0.5);
+  EXPECT_DOUBLE_EQ(updated.range_offset, 0.1);
+
+  const auto rejected = node->set_parameters_atomically({
+    rclcpp::Parameter("frame_id", "rejected"),
+    rclcpp::Parameter("error_limit", -1)
+  });
+  EXPECT_FALSE(rejected.successful);
+  EXPECT_EQ(callback_count, 1);
+  EXPECT_EQ(updated.frame_id, "updated_laser");
+
+  const std::vector<rclcpp::Parameter> invalid_offsets = {
+    rclcpp::Parameter("time_offset", std::numeric_limits<double>::quiet_NaN()),
+    rclcpp::Parameter("time_offset", -5.01),
+    rclcpp::Parameter("time_offset", 5.01),
+    rclcpp::Parameter("range_offset", std::numeric_limits<double>::infinity()),
+    rclcpp::Parameter("range_offset", -5.01),
+    rclcpp::Parameter("range_offset", 5.01)
+  };
+  for (const auto & parameter : invalid_offsets) {
+    EXPECT_FALSE(node->set_parameter(parameter).successful) << parameter.get_name();
+    EXPECT_EQ(callback_count, 1);
+  }
+
+  for (const double bound : {-5.0, 5.0}) {
+    const auto at_bound = node->set_parameters_atomically({
+      rclcpp::Parameter("time_offset", bound),
+      rclcpp::Parameter("range_offset", bound)
+    });
+    ASSERT_TRUE(at_bound.successful) << at_bound.reason;
+    EXPECT_DOUBLE_EQ(updated.time_offset, bound);
+    EXPECT_DOUBLE_EQ(updated.range_offset, bound);
   }
 }
 
