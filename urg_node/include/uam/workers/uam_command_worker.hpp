@@ -32,10 +32,15 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_UAM_COMMAND_WORKER_H
-#define UAM_WORKERS_UAM_COMMAND_WORKER_H
+#ifndef UAM__WORKERS__UAM_COMMAND_WORKER_HPP_
+#define UAM__WORKERS__UAM_COMMAND_WORKER_HPP_
 
 // sensing data workers
+#include <string>
+#include <tuple>
+#include <type_traits>
+#include <optional>
+
 #include <rclcpp/rclcpp.hpp>
 #include <uam/shape_shifter_packet.hpp>
 #include <uam/workers/empty_reply_worker.hpp>
@@ -48,11 +53,6 @@
 #include <uam/workers/yr_worker.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <string>
-#include <tuple>
-#include <type_traits>
-#include <optional>
 
 namespace uam
 {
@@ -184,4 +184,4 @@ private:
 };
 }  // namespace uam
 
-#endif  // UAM_WORKERS_UAM_COMMAND_WORKER_H
+#endif  // UAM__WORKERS__UAM_COMMAND_WORKER_HPP_

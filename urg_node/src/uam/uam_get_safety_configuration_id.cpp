@@ -32,6 +32,9 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
+#include <iostream>
+#include <string>
+
 #include <json_transport/json_transport.hpp>
 #include <rclcpp/rclcpp.hpp>
 #include <uam/uam_driver.hpp>
@@ -42,8 +45,6 @@
 
 #include <locus_cpp/ros_util.hpp>
 
-#include <iostream>
-#include <string>
 
 namespace
 {

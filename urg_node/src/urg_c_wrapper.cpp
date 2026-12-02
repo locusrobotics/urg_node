@@ -505,8 +505,7 @@ bool URGCWrapper::setToSCIP2()
   do
   {
     n = serial_readline(&(urg_.connection.serial), buffer, sizeof(buffer), 1000);
-  }
-  while (n >= 0);
+  } while (n >= 0);
 
   serial_write(&(urg_.connection.serial), "SCIP2.0\n", sizeof(buffer));
   n = serial_readline(&(urg_.connection.serial), buffer, sizeof(buffer), 1000);

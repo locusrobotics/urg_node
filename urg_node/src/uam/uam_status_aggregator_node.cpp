@@ -32,16 +32,16 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
+#include <algorithm>
+#include <memory>
+#include <string>
+#include <vector>
+
 #include <rclcpp/rclcpp.hpp>
 #include <urg_node/uam_status_aggregator_parameters.hpp>
 #include <urg_node_msgs/msg/status_array.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <algorithm>
-#include <memory>
-#include <string>
-#include <vector>
 
 namespace uam
 {
@@ -108,7 +108,8 @@ public:
     }
 
     output_status_publisher_ =
-      this->create_publisher<urg_node_msgs::msg::StatusArray>("lidar_sensors_status", rclcpp::QoS(10).transient_local());
+      this->create_publisher<urg_node_msgs::msg::StatusArray>(
+        "lidar_sensors_status", rclcpp::QoS(10).transient_local());
 
     output_status_.status.resize(status_topics.size());
 

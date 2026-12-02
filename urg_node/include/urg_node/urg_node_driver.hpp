@@ -32,8 +32,8 @@
  * Author: Mike O'Driscoll
  */
 
-#ifndef URG_NODE_URG_NODE_DRIVER_H
-#define URG_NODE_URG_NODE_DRIVER_H
+#ifndef URG_NODE__URG_NODE_DRIVER_HPP_
+#define URG_NODE__URG_NODE_DRIVER_HPP_
 
 #include <atomic>
 #include <memory>
@@ -148,4 +148,4 @@ private:
 
 }  // namespace urg_node
 
-#endif  // URG_NODE_URG_NODE_DRIVER_H
+#endif  // URG_NODE__URG_NODE_DRIVER_HPP_

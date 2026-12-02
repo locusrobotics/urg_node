@@ -32,8 +32,15 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_UAM_DRIVER_H
-#define UAM_UAM_DRIVER_H
+#ifndef UAM__UAM_DRIVER_HPP_
+#define UAM__UAM_DRIVER_HPP_
+
+#include <algorithm>
+#include <memory>
+#include <set>
+#include <string>
+#include <utility>
+#include <optional>
 
 #include <boost/asio.hpp>
 #include <boost/make_shared.hpp>
@@ -54,13 +61,6 @@
 
 #include <boost/algorithm/string/finder.hpp>
 #include <boost/algorithm/string/iter_find.hpp>
-
-#include <algorithm>
-#include <memory>
-#include <set>
-#include <string>
-#include <utility>
-#include <optional>
 
 namespace uam
 {
@@ -419,4 +419,4 @@ private:
 };
 }  // namespace uam
 
-#endif  // UAM_UAM_DRIVER_H
+#endif  // UAM__UAM_DRIVER_HPP_

@@ -32,8 +32,8 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_PROTOCOL_TYPES_UAM_PROTOCOL_TYPES_H
-#define UAM_PROTOCOL_TYPES_UAM_PROTOCOL_TYPES_H
+#ifndef UAM__PROTOCOL_TYPES__UAM_PROTOCOL_TYPES_HPP_
+#define UAM__PROTOCOL_TYPES__UAM_PROTOCOL_TYPES_HPP_
 
 #include <cstddef>
 #include <cstdint>
@@ -777,4 +777,4 @@ constexpr size_t c_intensity_start_idx { c_distance_start_idx + sizeof(protocol:
 }  // namespace protocol
 }  // namespace uam
 
-#endif  //  UAM_PROTOCOL_TYPES_UAM_PROTOCOL_TYPES_H
+#endif  // UAM__PROTOCOL_TYPES__UAM_PROTOCOL_TYPES_HPP_

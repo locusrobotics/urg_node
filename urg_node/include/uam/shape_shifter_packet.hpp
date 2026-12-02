@@ -32,15 +32,15 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_SHAPE_SHIFTER_PACKET_H
-#define UAM_SHAPE_SHIFTER_PACKET_H
-
-#include <uam/protocol_types/uam_protocol_types.hpp>
-#include <uam/type_traits.hpp>
+#ifndef UAM__SHAPE_SHIFTER_PACKET_HPP_
+#define UAM__SHAPE_SHIFTER_PACKET_HPP_
 
 #include <array>
 #include <tuple>
 #include <utility>
+
+#include <uam/protocol_types/uam_protocol_types.hpp>
+#include <uam/type_traits.hpp>
 
 namespace uam
 {
@@ -255,4 +255,4 @@ inline CommandReplyHeader& ShapeShifterPacket::getImplementationRef()
 }  // namespace protocol
 }  // namespace uam
 
-#endif  // UAM_SHAPE_SHIFTER_PACKET_H
+#endif  // UAM__SHAPE_SHIFTER_PACKET_HPP_

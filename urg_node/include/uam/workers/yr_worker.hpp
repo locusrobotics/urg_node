@@ -32,17 +32,17 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_YR_WORKER_H
-#define UAM_WORKERS_YR_WORKER_H
+#ifndef UAM__WORKERS__YR_WORKER_HPP_
+#define UAM__WORKERS__YR_WORKER_HPP_
+
+#include <optional>
+#include <string>
 
 #include <uam/protocol_types/uam_protocol_types.hpp>
 #include <uam/uam_error_codes.hpp>
 #include <uam/workers/uam_worker_base.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <optional>
-#include <string>
 
 namespace uam
 {
@@ -247,7 +247,8 @@ protected:
     auto current_crc = calculateReplyCrc(reply);
     if (current_crc != reply.footer.crc)
     {
-      LOCUS_LOG_WARN_STREAM(logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << reply.footer.crc);
+      LOCUS_LOG_WARN_STREAM(
+        logger_, "Invalid CRC. Calculated CRC: " << current_crc << " expected is: " << reply.footer.crc);
       return false;
     }
     // Parse status
@@ -319,4 +320,4 @@ protected:
 
 }  // namespace uam
 
-#endif  // UAM_WORKERS_YR_WORKER_H
+#endif  // UAM__WORKERS__YR_WORKER_HPP_

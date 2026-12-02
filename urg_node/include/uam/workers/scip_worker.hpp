@@ -32,17 +32,17 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_SCIP_WORKER_H
-#define UAM_WORKERS_SCIP_WORKER_H
+#ifndef UAM__WORKERS__SCIP_WORKER_HPP_
+#define UAM__WORKERS__SCIP_WORKER_HPP_
+
+#include <optional>
+#include <string>
+#include <string_view>
 
 #include <uam/protocol_types/scip_protocol_types.hpp>
 #include <uam/workers/uam_worker_base.hpp>
 
 #include <locus_cpp/ros_util.hpp>
-
-#include <optional>
-#include <string>
-#include <string_view>
 
 namespace uam
 {
@@ -225,4 +225,4 @@ private:
 
 }  // namespace uam
 
-#endif  // UAM_WORKERS_SCIP_WORKER_H
+#endif  // UAM__WORKERS__SCIP_WORKER_HPP_

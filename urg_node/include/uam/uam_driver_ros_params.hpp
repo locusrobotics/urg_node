@@ -32,14 +32,14 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_UAM_DRIVER_ROS_PARAMS_H
-#define UAM_UAM_DRIVER_ROS_PARAMS_H
-
-#include <rclcpp/rclcpp.hpp>
-#include <uam/protocol_types/uam_protocol_types.hpp>
+#ifndef UAM__UAM_DRIVER_ROS_PARAMS_HPP_
+#define UAM__UAM_DRIVER_ROS_PARAMS_HPP_
 
 #include <optional>
 #include <string>
+
+#include <rclcpp/rclcpp.hpp>
+#include <uam/protocol_types/uam_protocol_types.hpp>
 
 namespace uam_driver_parameters
 {
@@ -177,4 +177,4 @@ public:
 };
 }  // namespace uam
 
-#endif  // UAM_UAM_DRIVER_ROS_PARAMS_H
+#endif  // UAM__UAM_DRIVER_ROS_PARAMS_HPP_

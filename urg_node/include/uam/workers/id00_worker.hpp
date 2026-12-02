@@ -32,15 +32,15 @@
  *  POSSIBILITY OF SUCH DAMAGE.
  *********************************************************************/
 
-#ifndef UAM_WORKERS_ID00_WORKER_H
-#define UAM_WORKERS_ID00_WORKER_H
+#ifndef UAM__WORKERS__ID00_WORKER_HPP_
+#define UAM__WORKERS__ID00_WORKER_HPP_
+
+#include <string_view>
+#include <optional>
 
 #include <uam/protocol_types/uam_protocol_types.hpp>
 #include <uam/workers/uam_worker_base.hpp>
 #include <uam/uam_visitors.hpp>
-
-#include <string_view>
-#include <optional>
 
 namespace uam
 {
@@ -91,4 +91,4 @@ private:
 
 }  // namespace uam
 
-#endif  // UAM_WORKERS_ID00_WORKER_H
+#endif  // UAM__WORKERS__ID00_WORKER_HPP_

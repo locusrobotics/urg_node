@@ -32,16 +32,18 @@
 *  POSSIBILITY OF SUCH DAMAGE.
 *********************************************************************/
 
-#include <urg_node/urg_c_wrapper.hpp>
+#include <fcntl.h>
+#include <stdlib.h>
+#include <stdio.h>
+
 #include <memory>
 #include <vector>
 #include <string>
 
+#include <urg_node/urg_c_wrapper.hpp>
+
 #include <rclcpp/rclcpp.hpp>
 
-#include <fcntl.h>
-#include <stdlib.h>
-#include <stdio.h>
 /* gcc defined unix */
 #ifdef unix
 #include <unistd.h>
