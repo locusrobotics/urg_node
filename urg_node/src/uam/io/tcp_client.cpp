@@ -38,8 +38,6 @@
 #include <string>
 
 #include <boost/asio.hpp>
-#include <boost/bind/bind.hpp>
-#include <boost/make_shared.hpp>
 #include <boost/system/error_code.hpp>
 
 namespace uam
@@ -202,11 +200,8 @@ void TcpClient::asyncReadData(const size_t packet_offset)
       receive_buffer_.getRawPacket().data() + packet_offset,
       sizeof(protocol::CommandReplyHeader) - packet_offset),
     boost::asio::transfer_exactly(sizeof(protocol::CommandReplyHeader)),
-    boost::bind(
-      &TcpClient::handleReceive,
-      this,
-      boost::asio::placeholders::error,
-      boost::asio::placeholders::bytes_transferred));
+    [this](const boost::system::error_code& error_code, const size_t bytes_transferred)
+    { handleReceive(error_code, bytes_transferred); });
 }
 
 void TcpClient::handlePacket(
@@ -281,13 +276,8 @@ void TcpClient::handleReceive(const boost::system::error_code& error_code, size_
           socket_,
           boost::asio::buffer(receive_buffer_.getRawPacket().data() + bytes_transferred, missing_read),
           boost::asio::transfer_exactly(missing_read),
-          boost::bind(
-            &TcpClient::handlePacket,
-            this,
-            boost::asio::placeholders::error,
-            boost::asio::placeholders::bytes_transferred,
-            missing_read,
-            stamp));
+          [this, missing_read, stamp](const boost::system::error_code& error_code, const size_t bytes_transferred)
+          { handlePacket(error_code, bytes_transferred, missing_read, stamp); });
         return;
       }
       else

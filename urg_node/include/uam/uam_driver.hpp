@@ -43,7 +43,6 @@
 #include <optional>
 
 #include <boost/asio.hpp>
-#include <boost/make_shared.hpp>
 #include <boost/system/error_code.hpp>
 
 #include <rclcpp/rclcpp.hpp>

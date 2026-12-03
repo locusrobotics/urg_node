@@ -28,10 +28,28 @@ find_package(urg_c REQUIRED)
 
 generate_parameter_library(urg_node_parameters params/urg_node.yaml)
 
+# Low-level UAM protocol workers and TCP transport. Also used by the URG
+# driver, which reuses the AR00 worker for its detailed status query.
+add_library(uam_workers SHARED
+  src/uam/workers/sensing_data/ar00_worker.cpp
+  src/uam/workers/sensing_data/ar01_worker.cpp
+  src/uam/workers/sensing_data/ar06_worker.cpp
+  src/uam/workers/vr00_worker.cpp
+  src/uam/workers/xr00_worker.cpp
+  src/uam/workers/id00_worker.cpp
+  src/uam/workers/uam_command_worker.cpp
+  src/uam/io/tcp_client.cpp
+)
+target_include_directories(uam_workers
+  PUBLIC
+  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
+  $<INSTALL_INTERFACE:include>
+)
+ament_target_dependencies(uam_workers PUBLIC Boost locus_cpp rclcpp)
+
 add_library(urg_node_driver SHARED
   src/urg_c_wrapper.cpp
   src/urg_node_driver.cpp
-  src/uam/workers/sensing_data/ar00_worker.cpp
 )
 target_include_directories(urg_node_driver
   PUBLIC
@@ -50,7 +68,7 @@ ament_target_dependencies(urg_node_driver PUBLIC
   urg_c
   urg_node_msgs
 )
-target_link_libraries(urg_node_driver PRIVATE urg_node_parameters)
+target_link_libraries(urg_node_driver PUBLIC uam_workers PRIVATE urg_node_parameters)
 rclcpp_components_register_node(urg_node_driver
   PLUGIN "urg_node::UrgNode"
   EXECUTABLE urg_node)
@@ -84,24 +102,6 @@ find_package(json_transport REQUIRED)
 
 generate_parameter_library(uam_driver_parameters params/uam_driver.yaml)
 generate_parameter_library(uam_status_aggregator_parameters params/uam_status_aggregator.yaml)
-
-# Low-level UAM protocol workers and TCP transport.
-add_library(uam_workers SHARED
-  src/uam/workers/sensing_data/ar00_worker.cpp
-  src/uam/workers/sensing_data/ar01_worker.cpp
-  src/uam/workers/sensing_data/ar06_worker.cpp
-  src/uam/workers/vr00_worker.cpp
-  src/uam/workers/xr00_worker.cpp
-  src/uam/workers/id00_worker.cpp
-  src/uam/workers/uam_command_worker.cpp
-  src/uam/io/tcp_client.cpp
-)
-target_include_directories(uam_workers
-  PUBLIC
-  $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
-  $<INSTALL_INTERFACE:include>
-)
-ament_target_dependencies(uam_workers PUBLIC Boost locus_cpp rclcpp)
 
 add_library(uam_driver SHARED src/uam/uam_driver.cpp)
 target_link_libraries(uam_driver PUBLIC uam_workers)
