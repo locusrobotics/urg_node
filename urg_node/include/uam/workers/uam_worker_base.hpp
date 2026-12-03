@@ -476,7 +476,7 @@ protected:
       // The buffer does not have the expected size, so the fixed footer
       // visitor offset cannot be trusted; locate the footer from the actual
       // buffer size instead
-      const auto expected_footer_position = buffer.size() - 1 - sizeof(protocol::CommandFooter);
+      const auto expected_footer_position = buffer.size() - sizeof(protocol::CommandFooter);
       CommandFooterVisitor tmp_visitor(expected_footer_position);
       if (!tmp_visitor.crc.get(buffer, expected_crc))
       {
