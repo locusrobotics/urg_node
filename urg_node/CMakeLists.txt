@@ -45,7 +45,7 @@ target_include_directories(uam_workers
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
-ament_target_dependencies(uam_workers PUBLIC Boost locus_cpp rclcpp)
+target_link_libraries(uam_workers PUBLIC Boost::headers ${locus_cpp_TARGETS} rclcpp::rclcpp)
 
 add_library(urg_node_driver SHARED
   src/urg_c_wrapper.cpp
@@ -56,17 +56,18 @@ target_include_directories(urg_node_driver
   $<BUILD_INTERFACE:${CMAKE_CURRENT_SOURCE_DIR}/include>
   $<INSTALL_INTERFACE:include>
 )
-ament_target_dependencies(urg_node_driver PUBLIC
-  Boost
-  diagnostic_updater
-  laser_proc
-  locus_cpp
-  rclcpp
-  rclcpp_components
-  sensor_msgs
-  std_srvs
-  urg_c
-  urg_node_msgs
+target_include_directories(urg_node_driver SYSTEM PUBLIC ${laser_proc_INCLUDE_DIRS} ${urg_c_INCLUDE_DIRS})
+target_link_libraries(urg_node_driver PUBLIC
+  Boost::headers
+  diagnostic_updater::diagnostic_updater
+  ${laser_proc_LIBRARIES}
+  ${locus_cpp_TARGETS}
+  rclcpp::rclcpp
+  ${sensor_msgs_TARGETS}
+  ${std_srvs_TARGETS}
+  ${urg_c_LIBRARIES}
+  ${urg_node_msgs_TARGETS}
+  PRIVATE rclcpp_components::component
 )
 target_link_libraries(urg_node_driver PUBLIC uam_workers PRIVATE urg_node_parameters)
 rclcpp_components_register_node(urg_node_driver
@@ -105,19 +106,19 @@ generate_parameter_library(uam_status_aggregator_parameters params/uam_status_ag
 
 add_library(uam_driver SHARED src/uam/uam_driver.cpp)
 target_link_libraries(uam_driver PUBLIC uam_workers)
-ament_target_dependencies(uam_driver PUBLIC locus_cpp sensor_msgs urg_node_msgs)
+target_link_libraries(uam_driver PUBLIC ${locus_cpp_TARGETS} ${sensor_msgs_TARGETS} ${urg_node_msgs_TARGETS})
 
 add_library(uam_driver_ros SHARED
   src/uam/uam_driver_ros.cpp
   src/uam/uam_driver_ros_params.cpp
 )
 target_link_libraries(uam_driver_ros PUBLIC uam_driver PRIVATE uam_driver_parameters)
-ament_target_dependencies(uam_driver_ros PUBLIC
-  locus_cpp
-  rclcpp
-  rclcpp_components
-  std_srvs
-  visualization_msgs
+target_link_libraries(uam_driver_ros PUBLIC
+  ${locus_cpp_TARGETS}
+  rclcpp::rclcpp
+  ${std_srvs_TARGETS}
+  ${visualization_msgs_TARGETS}
+  PRIVATE rclcpp_components::component
 )
 rclcpp_components_register_node(uam_driver_ros
   PLUGIN "uam::UamROS"
@@ -134,12 +135,16 @@ target_link_libraries(uam_get_configuration_id
   uam_driver
   Boost::program_options
   Boost::filesystem
+  json_transport::json_transport
 )
-ament_target_dependencies(uam_get_configuration_id json_transport)
 
 add_executable(uam_status_aggregator_node src/uam/uam_status_aggregator_node.cpp)
-ament_target_dependencies(uam_status_aggregator_node PUBLIC locus_cpp rclcpp urg_node_msgs)
-target_link_libraries(uam_status_aggregator_node PRIVATE uam_status_aggregator_parameters)
+target_link_libraries(uam_status_aggregator_node PRIVATE
+  ${locus_cpp_TARGETS}
+  rclcpp::rclcpp
+  ${urg_node_msgs_TARGETS}
+  uam_status_aggregator_parameters
+)
 
 install(TARGETS
     uam_workers
