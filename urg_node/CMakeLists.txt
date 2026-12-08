@@ -131,11 +131,12 @@ rclcpp_components_register_node(uam_driver_ros
 # node's dedicated reentrant callback group).
 
 add_executable(uam_get_configuration_id src/uam/uam_get_safety_configuration_id.cpp)
+target_include_directories(uam_get_configuration_id SYSTEM PRIVATE ${json_transport_INCLUDE_DIRS})
 target_link_libraries(uam_get_configuration_id
   uam_driver
   Boost::program_options
   Boost::filesystem
-  json_transport::json_transport
+  ${json_transport_LIBRARIES}
 )
 
 add_executable(uam_status_aggregator_node src/uam/uam_status_aggregator_node.cpp)
