@@ -41,6 +41,8 @@
 #include <boost/crc.hpp>
 #include <boost/shared_array.hpp>
 
+#include <urg_c/urg_errno.h>
+
 namespace urg_node
 {
 
@@ -924,10 +926,24 @@ rclcpp::Duration URGCWrapper::getNativeClockOffset(size_t num_measurements)
     throw std::runtime_error(ss.str());
   }
 
-  if (urg_start_time_stamp_mode(&urg_) < 0)
+  const int result = urg_start_time_stamp_mode(&urg_);
+  if (result < 0)
   {
     std::stringstream ss;
-    ss << "Cannot start time stamp mode.";
+    ss << "Cannot start time stamp mode: ";
+    if (result == URG_INVALID_RESPONSE)
+    {
+      ss << "URG_INVALID_RESPONSE";
+    }
+    else if (result == URG_NOT_CONNECTED)
+    {
+      ss << "URG_NOT_CONNECTED";
+    }
+    else
+    {
+      ss << "unknown error";
+    }
+    ss << " (" << result << ").";
     throw std::runtime_error(ss.str());
   }
 
