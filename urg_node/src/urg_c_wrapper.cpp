@@ -33,6 +33,8 @@
 
 #include <urg_node/urg_c_wrapper.hpp>
 
+#include <urg_c/urg_errno.h>
+
 #include <cmath>
 #include <limits>
 #include <string>
@@ -40,8 +42,6 @@
 
 #include <boost/crc.hpp>
 #include <boost/shared_array.hpp>
-
-#include <urg_c/urg_errno.h>
 
 namespace urg_node
 {
